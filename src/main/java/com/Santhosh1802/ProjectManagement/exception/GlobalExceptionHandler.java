@@ -265,6 +265,23 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
+    @ExceptionHandler(com.Santhosh1802.ProjectManagement.exception.task.TaskDependencyValidationException.class)
+    public ResponseEntity<ErrorResponse> handleTaskDependencyValidationException(
+            com.Santhosh1802.ProjectManagement.exception.task.TaskDependencyValidationException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                "Task Dependency Validation Error",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(error);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
             IllegalArgumentException ex,

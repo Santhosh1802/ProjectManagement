@@ -17,6 +17,7 @@ public class TaskAuthorization {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final UserAuthorization userAuthorization;
+    private final com.Santhosh1802.ProjectManagement.tasks.repository.TaskDependencyRepository taskDependencyRepository;
 
     public TaskAuthorization(
             TaskRepository taskRepository,
@@ -24,10 +25,21 @@ public class TaskAuthorization {
             ProjectMemberRepository projectMemberRepository,
             UserAuthorization userAuthorization
     ) {
+        this(taskRepository, projectRepository, projectMemberRepository, userAuthorization, null);
+    }
+
+    public TaskAuthorization(
+            TaskRepository taskRepository,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
+            UserAuthorization userAuthorization,
+            com.Santhosh1802.ProjectManagement.tasks.repository.TaskDependencyRepository taskDependencyRepository
+    ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.userAuthorization = userAuthorization;
+        this.taskDependencyRepository = taskDependencyRepository;
     }
 
 
@@ -304,6 +316,31 @@ public class TaskAuthorization {
                                 authentication
                         )
                 )
+                .orElse(false);
+    }
+
+    /**
+     * Checks whether the authenticated user can manage (create or delete) dependencies for a task.
+     * Project owners and project managers can manage dependencies.
+     */
+    public boolean canManageTaskDependency(
+            UUID dependencyId,
+            Authentication authentication
+    ) {
+        if (!isAuthenticated(authentication)) {
+            return false;
+        }
+
+        // Try looking up directly by dependencyId first
+        if (taskDependencyRepository != null) {
+            java.util.Optional<com.Santhosh1802.ProjectManagement.tasks.entity.TaskDependency> dep = taskDependencyRepository.findById(dependencyId);
+            if (dep.isPresent()) {
+                return canManageProject(dep.get().getProject().getId(), authentication);
+            }
+        }
+
+        return taskRepository.findById(dependencyId)
+                .map(task -> canManageProject(task.getProject().getId(), authentication))
                 .orElse(false);
     }
 }

@@ -47,6 +47,7 @@ public class TaskService {
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -55,11 +56,23 @@ public class TaskService {
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher
     ) {
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null);
+    }
+
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService
+    ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
+        this.taskDependencyService = taskDependencyService;
     }
 
 
@@ -747,6 +760,10 @@ public class TaskService {
                                         + " not found"
                         )
                 );
+
+        if (taskDependencyService != null) {
+            taskDependencyService.validateTaskStatusTransition(task.getId(), updateTaskStatusRequest.getStatus());
+        }
 
         TaskStatus previousStatus = task.getTaskStatus();
         task.setTaskStatus(updateTaskStatusRequest.getStatus());

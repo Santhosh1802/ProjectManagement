@@ -189,6 +189,52 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTaskDependencyCreated(com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyCreatedEvent event) {
+        log.debug("Recording activity for TaskDependencyCreatedEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "User";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        String details = "Added dependency: task '" + event.taskTitle() + "' depends on prerequisite '" + event.dependsOnTaskTitle() + "' (" + event.dependencyType() + ")";
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(event.taskId())
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("TASK_DEPENDENCY_CREATED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTaskDependencyRemoved(com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyRemovedEvent event) {
+        log.debug("Recording activity for TaskDependencyRemovedEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "User";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        String details = "Removed dependency: task '" + event.taskTitle() + "' no longer depends on '" + event.dependsOnTaskTitle() + "'";
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(event.taskId())
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("TASK_DEPENDENCY_REMOVED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
     private User resolveActor(UUID actorId) {
         if (actorId == null) {
             return null;
