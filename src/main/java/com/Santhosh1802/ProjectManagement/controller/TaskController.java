@@ -117,6 +117,35 @@ public class TaskController {
 
 
     /**
+     * Advanced task search and filtering.
+     *
+     * @param request search parameters
+     * @param authentication current authentication
+     * @return paginated filtered tasks
+     */
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<PageResponse<GetTaskResponse>>> searchTasks(
+            @Valid @ModelAttribute com.Santhosh1802.ProjectManagement.dto.request.task.TaskSearchRequest request,
+            Authentication authentication
+    ) {
+        PageResponse<GetTaskResponse> taskResponse =
+                taskService.searchTasks(request, authentication);
+
+        ApiResponse<PageResponse<GetTaskResponse>> response =
+                new ApiResponse<>(
+                        LocalDateTime.now(),
+                        HttpStatus.OK.value(),
+                        "Tasks fetched successfully",
+                        taskResponse
+                );
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(response);
+    }
+
+
+    /**
      * Retrieves all tasks belonging to a project using pagination.
      *
      * @param projectId project ID

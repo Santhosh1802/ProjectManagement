@@ -19,11 +19,12 @@ import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
 import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
 import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
 import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.entity.ProjectMember;
 import com.Santhosh1802.ProjectManagement.util.PageResponse;
 import com.Santhosh1802.ProjectManagement.util.ProjectRole;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
 import java.time.Instant;
-import java.util.UUID;
+import java.util.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -828,4 +829,130 @@ public class TaskService {
 
         return true;
     }
-}
+
+    /**
+     * Advanced multi-factor task search and filtering.
+     * Enforces accessibility rules based on the user's role and project memberships.
+     */
+    public PageResponse<GetTaskResponse> searchTasks(
+            com.Santhosh1802.ProjectManagement.dto.request.task.TaskSearchRequest request,
+            Authentication authentication
+    ) {
+        User currentUser = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        // Determine accessible project IDs
+        Set<UUID> accessibleProjectIds = new HashSet<>();
+        if (!isAdmin) {
+            List<Project> owned = projectRepository.findProjectsByOwner(currentUser);
+            for (Project p : owned) {
+                accessibleProjectIds.add(p.getId());
+            }
+            List<ProjectMember> memberships = projectMemberRepository.findByUserId(
+                    currentUser.getId(), org.springframework.data.domain.Pageable.unpaged()
+            ).getContent();
+            for (ProjectMember m : memberships) {
+                if (m.getProject() != null) {
+                    accessibleProjectIds.add(m.getProject().getId());
+                }
+            }
+            if (accessibleProjectIds.isEmpty()) {
+                return new PageResponse<>(Collections.emptyList(), 0, request.getSize(), 0, 0, true, true);
+            }
+        }
+
+        // Validate and build Sort
+        String sortByField = "createdAt";
+        if (request.getSortBy() != null) {
+            switch (request.getSortBy()) {
+                case "title", "taskStatus", "taskPriority", "dueDate", "createdAt", "updatedAt" ->
+                        sortByField = request.getSortBy();
+            }
+        }
+        org.springframework.data.domain.Sort.Direction direction =
+                "asc".equalsIgnoreCase(request.getSortOrder())
+                        ? org.springframework.data.domain.Sort.Direction.ASC
+                        : org.springframework.data.domain.Sort.Direction.DESC;
+
+        org.springframework.data.domain.Pageable pageable =
+                PageRequest.of(request.getPage(), request.getSize(), org.springframework.data.domain.Sort.by(direction, sortByField));
+
+        org.springframework.data.jpa.domain.Specification<Task> spec = (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+
+            // Project accessibility
+            if (!isAdmin) {
+                predicates.add(root.get("project").get("id").in(accessibleProjectIds));
+            }
+
+            // Keyword filter
+            if (request.getKeyword() != null && !request.getKeyword().isBlank()) {
+                String kw = "%" + request.getKeyword().trim().toLowerCase() + "%";
+                jakarta.persistence.criteria.Predicate titleLike = cb.like(cb.lower(root.get("title")), kw);
+                jakarta.persistence.criteria.Predicate descLike = cb.like(cb.lower(root.get("description")), kw);
+                predicates.add(cb.or(titleLike, descLike));
+            }
+
+            // Status filter
+            if (request.getStatuses() != null && !request.getStatuses().isEmpty()) {
+                predicates.add(root.get("taskStatus").in(request.getStatuses()));
+            }
+
+            // Priority filter
+            if (request.getPriorities() != null && !request.getPriorities().isEmpty()) {
+                predicates.add(root.get("taskPriority").in(request.getPriorities()));
+            }
+
+            // Project IDs filter
+            if (request.getProjectIds() != null && !request.getProjectIds().isEmpty()) {
+                predicates.add(root.get("project").get("id").in(request.getProjectIds()));
+            }
+
+            // Assignee filter
+            if (Boolean.TRUE.equals(request.getUnassigned())) {
+                predicates.add(cb.isNull(root.get("assignedTo")));
+            } else if (request.getAssignedToId() != null) {
+                predicates.add(cb.equal(root.get("assignedTo").get("id"), request.getAssignedToId()));
+            }
+
+            // Creator filter
+            if (request.getCreatedById() != null) {
+                predicates.add(cb.equal(root.get("createdBy").get("id"), request.getCreatedById()));
+            }
+
+            // Overdue filter
+            if (Boolean.TRUE.equals(request.getOverdue())) {
+                predicates.add(cb.isNotNull(root.get("dueDate")));
+                predicates.add(cb.lessThan(root.get("dueDate"), Instant.now()));
+                predicates.add(root.get("taskStatus").in(
+                        com.Santhosh1802.ProjectManagement.util.TaskStatus.DONE,
+                        com.Santhosh1802.ProjectManagement.util.TaskStatus.CANCELLED
+                ).not());
+            }
+
+            // Due date range
+            if (request.getDueAfter() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("dueDate"), request.getDueAfter()));
+            }
+            if (request.getDueBefore() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("dueDate"), request.getDueBefore()));
+            }
+
+            // Created date range
+            if (request.getCreatedAfter() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), request.getCreatedAfter()));
+            }
+            if (request.getCreatedBefore() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), request.getCreatedBefore()));
+            }
+
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        Page<Task> taskPage = taskRepository.findAll(spec, pageable);
+        return createPageResponse(taskPage);
+    }
+}

@@ -21,4 +21,17 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
     long countByTask(Task task);
 
     long countByTaskAndParentCommentIsNull(Task task);
+
+    @org.springframework.data.jpa.repository.Query("""
+    SELECT c FROM Comment c
+    JOIN c.task t
+    WHERE t.project.id IN :projectIds
+      AND LOWER(c.content) LIKE LOWER(CONCAT('%', :keyword, '%'))
+    ORDER BY c.createdAt DESC
+    """)
+    org.springframework.data.domain.Page<Comment> searchComments(
+            @org.springframework.data.repository.query.Param("projectIds") java.util.Collection<UUID> projectIds,
+            @org.springframework.data.repository.query.Param("keyword") String keyword,
+            Pageable pageable
+    );
 }

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public interface TaskRepository extends JpaRepository<Task, UUID> {
+public interface TaskRepository extends JpaRepository<Task, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Task> {
 
     Page<Task> findByProject(Project project, Pageable pageable);
 
@@ -49,4 +49,19 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     @org.springframework.data.jpa.repository.Query("SELECT t FROM Task t WHERE t.project.id = :projectId AND t.dueDate IS NOT NULL AND t.dueDate >= :now AND t.taskStatus NOT IN ('DONE', 'CANCELLED') ORDER BY t.dueDate ASC")
     List<Task> findUpcomingTasksForProject(@org.springframework.data.repository.query.Param("projectId") UUID projectId, @org.springframework.data.repository.query.Param("now") java.time.Instant now, Pageable pageable);
-}
+
+    @org.springframework.data.jpa.repository.Query("""
+    SELECT t FROM Task t
+    WHERE t.project.id IN :projectIds
+      AND (
+          LOWER(t.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
+          OR LOWER(t.description) LIKE LOWER(CONCAT('%', :keyword, '%'))
+      )
+    ORDER BY t.updatedAt DESC
+    """)
+    Page<Task> searchTasksInProjects(
+            @org.springframework.data.repository.query.Param("projectIds") java.util.Collection<UUID> projectIds,
+            @org.springframework.data.repository.query.Param("keyword") String keyword,
+            Pageable pageable
+    );
+}

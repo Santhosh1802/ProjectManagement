@@ -777,6 +777,6 @@ class TaskServiceTest {
                 () -> taskService.deleteTask(request)
         );
 
-        verify(taskRepository, never()).delete(any());
+        verify(taskRepository, never()).delete(any(Task.class));
     }
 }
