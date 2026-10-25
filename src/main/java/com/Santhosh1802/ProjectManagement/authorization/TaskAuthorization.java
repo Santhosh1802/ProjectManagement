@@ -28,12 +28,13 @@ public class TaskAuthorization {
         this(taskRepository, projectRepository, projectMemberRepository, userAuthorization, null);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
     public TaskAuthorization(
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
             ProjectMemberRepository projectMemberRepository,
             UserAuthorization userAuthorization,
-            com.Santhosh1802.ProjectManagement.tasks.repository.TaskDependencyRepository taskDependencyRepository
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.repository.TaskDependencyRepository taskDependencyRepository
     ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;

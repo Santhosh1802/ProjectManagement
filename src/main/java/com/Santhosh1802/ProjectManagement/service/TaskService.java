@@ -59,6 +59,7 @@ public class TaskService {
         this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null);
     }
 
+    @Autowired
     public TaskService(
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
