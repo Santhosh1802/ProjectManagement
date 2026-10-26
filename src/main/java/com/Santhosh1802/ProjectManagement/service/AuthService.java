@@ -40,6 +40,9 @@ public class AuthService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private EmailVerificationService emailVerificationService;
+
     /**
      * Converts a User entity into a GetUserResponse DTO.
      *
@@ -100,6 +103,8 @@ public class AuthService {
             user.setEmailVerified(false);
 
             User createdUser = userRepository.save(user);
+
+            emailVerificationService.sendVerificationEmailForUser(createdUser);
 
             return new RegisterUserResponse(
                     createdUser.getId(),

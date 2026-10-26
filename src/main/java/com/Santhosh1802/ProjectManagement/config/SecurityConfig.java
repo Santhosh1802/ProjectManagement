@@ -1,6 +1,10 @@
 package com.Santhosh1802.ProjectManagement.config;
 
+import com.Santhosh1802.ProjectManagement.security.oauth2.CustomOAuth2UserService;
+import com.Santhosh1802.ProjectManagement.security.oauth2.OAuth2AuthenticationFailureHandler;
+import com.Santhosh1802.ProjectManagement.security.oauth2.OAuth2AuthenticationSuccessHandler;
 import com.Santhosh1802.ProjectManagement.service.CustomUserDetailsService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -11,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -22,9 +27,23 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final OAuth2AuthenticationSuccessHandler oAuth2SuccessHandler;
+    private final OAuth2AuthenticationFailureHandler oAuth2FailureHandler;
 
-    public SecurityConfig(CustomUserDetailsService userDetailsService) {
+    @Autowired(required = false)
+    private ClientRegistrationRepository clientRegistrationRepository;
+
+    public SecurityConfig(
+            CustomUserDetailsService userDetailsService,
+            CustomOAuth2UserService customOAuth2UserService,
+            OAuth2AuthenticationSuccessHandler oAuth2SuccessHandler,
+            OAuth2AuthenticationFailureHandler oAuth2FailureHandler
+    ) {
         this.userDetailsService = userDetailsService;
+        this.customOAuth2UserService = customOAuth2UserService;
+        this.oAuth2SuccessHandler = oAuth2SuccessHandler;
+        this.oAuth2FailureHandler = oAuth2FailureHandler;
     }
 
     @Bean
@@ -38,7 +57,6 @@ public class SecurityConfig {
     ) {
         return config.getAuthenticationManager();
     }
-
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository securityContextRepository) {
@@ -69,14 +87,19 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
 
-                        // Public endpoints and WebSocket handshake
+                        // Public endpoints, OAuth flows, and WebSocket handshake
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/csrf",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/api/auth/verify-email",
+                                "/api/auth/resend-verification",
+                                "/oauth2/**",
+                                "/login/oauth2/**",
                                 "/ws/**"
                         ).permitAll()
-
 
                         // Authentication required
                         .requestMatchers("/api/auth/me")
@@ -93,6 +116,15 @@ public class SecurityConfig {
                 .userDetailsService(userDetailsService)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable);
+
+        if (clientRegistrationRepository != null) {
+            http.oauth2Login(oauth2 -> oauth2
+                    .clientRegistrationRepository(clientRegistrationRepository)
+                    .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
+                    .successHandler(oAuth2SuccessHandler)
+                    .failureHandler(oAuth2FailureHandler)
+            );
+        }
 
         return http.build();
     }

@@ -48,15 +48,21 @@ public class AuthController {
     private final AuthService authService;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
+    private final com.Santhosh1802.ProjectManagement.service.PasswordRecoveryService passwordRecoveryService;
+    private final com.Santhosh1802.ProjectManagement.service.EmailVerificationService emailVerificationService;
 
     public AuthController(
             AuthService authService,
             AuthenticationManager authenticationManager,
-            SecurityContextRepository securityContextRepository
+            SecurityContextRepository securityContextRepository,
+            com.Santhosh1802.ProjectManagement.service.PasswordRecoveryService passwordRecoveryService,
+            com.Santhosh1802.ProjectManagement.service.EmailVerificationService emailVerificationService
     ) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
+        this.passwordRecoveryService = passwordRecoveryService;
+        this.emailVerificationService = emailVerificationService;
     }
 
     /**
@@ -278,5 +284,106 @@ public class AuthController {
     @GetMapping("/csrf")
     public CsrfToken csrf(CsrfToken csrfToken) {
         return csrfToken;
+    }
+
+    /**
+     * Initiates a password reset request.
+     * Returns a constant generic response for both registered and unregistered emails
+     * to prevent user enumeration attacks.
+     */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<String>> forgotPassword(
+            @Valid @RequestBody com.Santhosh1802.ProjectManagement.dto.request.auth.ForgotPasswordRequest request
+    ) {
+        String message = passwordRecoveryService.initiatePasswordReset(request);
+        ApiResponse<String> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                message,
+                message
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Completes password reset using a high-entropy single-use token.
+     * Atomically consumes the token and updates the user's password.
+     */
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<String>> resetPassword(
+            @Valid @RequestBody com.Santhosh1802.ProjectManagement.dto.request.auth.ResetPasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        passwordRecoveryService.resetPassword(request);
+
+        // Invalidate current session if one exists to enforce fresh login
+        jakarta.servlet.http.HttpSession session = httpRequest.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+        securityContextRepository.saveContext(SecurityContextHolder.createEmptyContext(), httpRequest, httpResponse);
+
+        ApiResponse<String> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Password successfully reset. You can now log in with your new password.",
+                "Password successfully reset"
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Verifies user email via POST body with token.
+     */
+    @PostMapping("/verify-email")
+    public ResponseEntity<ApiResponse<String>> verifyEmail(
+            @Valid @RequestBody com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyEmailRequest request
+    ) {
+        emailVerificationService.verifyEmail(request);
+        ApiResponse<String> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Email successfully verified. Thank you!",
+                "Email verified"
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Verifies user email via GET query parameter (for direct email link clicks).
+     */
+    @GetMapping("/verify-email")
+    public ResponseEntity<ApiResponse<String>> verifyEmailGet(
+            @RequestParam("token") String token
+    ) {
+        com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyEmailRequest request =
+                new com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyEmailRequest(token);
+        emailVerificationService.verifyEmail(request);
+        ApiResponse<String> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Email successfully verified. Thank you!",
+                "Email verified"
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Resends email verification link with rate limiting and anti-enumeration generic response.
+     */
+    @PostMapping("/resend-verification")
+    public ResponseEntity<ApiResponse<String>> resendVerification(
+            @Valid @RequestBody com.Santhosh1802.ProjectManagement.dto.request.auth.ResendVerificationRequest request
+    ) {
+        String message = emailVerificationService.resendVerification(request);
+        ApiResponse<String> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                message,
+                message
+        );
+        return ResponseEntity.ok(response);
     }
 }
