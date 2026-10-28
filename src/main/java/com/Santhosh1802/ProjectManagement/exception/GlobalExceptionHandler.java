@@ -350,6 +350,40 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
+    @ExceptionHandler(com.Santhosh1802.ProjectManagement.workspace.exception.WorkspaceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleWorkspaceNotFoundException(
+            com.Santhosh1802.ProjectManagement.workspace.exception.WorkspaceNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.NOT_FOUND.value(),
+                "Workspace Not Found",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(error);
+    }
+
+    @ExceptionHandler(com.Santhosh1802.ProjectManagement.workspace.exception.DuplicateMembershipException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateMembershipException(
+            com.Santhosh1802.ProjectManagement.workspace.exception.DuplicateMembershipException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                "Duplicate Membership",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(error);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, HttpServletRequest request) {
         org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class)

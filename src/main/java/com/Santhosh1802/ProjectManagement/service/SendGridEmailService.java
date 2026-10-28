@@ -56,6 +56,16 @@ public class SendGridEmailService implements EmailService {
         dispatchEmail(toEmail, subject, htmlContent, "email-verification");
     }
 
+    @Override
+    @Async
+    public void sendWorkspaceInvitationEmail(String toEmail, String workspaceName, String inviterName, String rawToken) {
+        String inviteUrl = frontendUrl + "/invite/accept?token=" + rawToken;
+        String subject = "You're invited to join " + workspaceName + " on DevFlow";
+        String htmlContent = buildInvitationHtml(workspaceName, inviterName, inviteUrl);
+
+        dispatchEmail(toEmail, subject, htmlContent, "workspace-invitation");
+    }
+
     private void dispatchEmail(String toEmail, String subject, String htmlContent, String flowType) {
         if (apiKey.isBlank()) {
             log.info("[EmailService: Mock Mode] {} email generated for recipient '{}'. SendGrid API key not configured.",
@@ -164,6 +174,31 @@ public class SendGridEmailService implements EmailService {
                 "<p>Thank you for signing up for DevFlow. Please click the button below to verify your email address and activate your account features. This verification link expires in <strong>24 hours</strong>.</p>" +
                 "<p><a href='" + escapeHtml(verifyUrl) + "' class='button' target='_blank'>Verify Email</a></p>" +
                 "<p>If you didn't create an account with DevFlow, you can safely disregard this email.</p>" +
+                "<div class='footer'>DevFlow Project Management &bull; Built with security in mind.</div>" +
+                "</div></body></html>";
+    }
+
+    private String buildInvitationHtml(String workspaceName, String inviterName, String inviteUrl) {
+        String inviter = (inviterName != null && !inviterName.isBlank()) ? inviterName : "A team member";
+        String orgName = (workspaceName != null && !workspaceName.isBlank()) ? workspaceName : "their organization";
+        return "<!DOCTYPE html>" +
+                "<html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                "<style>" +
+                "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }" +
+                ".container { max-width: 560px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 36px; border: 1px solid #334155; }" +
+                ".logo { font-size: 22px; font-weight: 700; color: #38bdf8; margin-bottom: 24px; }" +
+                "h1 { font-size: 20px; font-weight: 600; margin-bottom: 16px; color: #f8fafc; }" +
+                "p { font-size: 15px; line-height: 1.6; color: #94a3b8; margin-bottom: 24px; }" +
+                ".button { display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 500; font-size: 15px; }" +
+                ".footer { font-size: 13px; color: #64748b; margin-top: 32px; border-top: 1px solid #334155; padding-top: 20px; line-height: 1.5; }" +
+                "</style></head><body>" +
+                "<div class='container'>" +
+                "<div class='logo'>DevFlow</div>" +
+                "<h1>Workspace Invitation</h1>" +
+                "<p>" + escapeHtml(inviter) + " has invited you to collaborate on <strong>" + escapeHtml(orgName) + "</strong> on DevFlow.</p>" +
+                "<p>Click the button below to accept the invitation and access the workspace. This invitation expires in <strong>7 days</strong>.</p>" +
+                "<p><a href='" + escapeHtml(inviteUrl) + "' class='button' target='_blank'>Accept Invitation</a></p>" +
+                "<p>If you don't recognize the inviter or weren't expecting this invitation, you can safely ignore this email.</p>" +
                 "<div class='footer'>DevFlow Project Management &bull; Built with security in mind.</div>" +
                 "</div></body></html>";
     }

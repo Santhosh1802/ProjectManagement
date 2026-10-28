@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Service responsible for managing project-related operations.
@@ -59,15 +60,18 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService workspaceService;
 
     public ProjectService(
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            @Autowired(required = false) ApplicationEventPublisher eventPublisher
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService workspaceService
     ) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
+        this.workspaceService = workspaceService;
     }
 
     /**
@@ -88,6 +92,8 @@ public class ProjectService {
      * @return {@link GetProjectResponse} containing the project's response data
      */
     private GetProjectResponse returnProjectResponse(Project project) {
+        UUID wsId = project.getWorkspace() != null ? project.getWorkspace().getId() : null;
+        String wsName = project.getWorkspace() != null ? project.getWorkspace().getName() : null;
         return new GetProjectResponse(
                 project.getId(),
                 project.getName(),
@@ -100,7 +106,9 @@ public class ProjectService {
                         project.getOwner().getLastName(),
                         project.getOwner().getEmail()),
                 project.getCreatedAt(),
-                project.getUpdatedAt()
+                project.getUpdatedAt(),
+                wsId,
+                wsName
         );
     }
 
@@ -212,6 +220,16 @@ public class ProjectService {
             CreateProjectRequest request,
             Authentication authentication
     ) {
+        return createProject(request, authentication, null);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'USER')")
+    @Transactional
+    public GetProjectResponse createProject(
+            CreateProjectRequest request,
+            Authentication authentication,
+            UUID workspaceId
+    ) {
 
         String email = authentication.getName();
 
@@ -237,6 +255,11 @@ public class ProjectService {
             );
         }
 
+        com.Santhosh1802.ProjectManagement.workspace.entity.Workspace workspace = null;
+        if (workspaceService != null) {
+            workspace = workspaceService.resolveActiveWorkspace(workspaceId, authentication);
+        }
+
         Project project = new Project();
 
         project.setName(request.getName());
@@ -245,6 +268,7 @@ public class ProjectService {
         project.setStartDate(request.getStartDate());
         project.setDueDate(request.getDueDate());
         project.setOwner(owner);
+        project.setWorkspace(workspace);
 
         Project savedProject = projectRepository.save(project);
 
@@ -471,6 +495,16 @@ public class ProjectService {
             GetProjectSearchRequest request,
             Authentication authentication
     ) {
+        return searchProjects(request, authentication, null);
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    public PageResponse<GetProjectResponse> searchProjects(
+            GetProjectSearchRequest request,
+            Authentication authentication,
+            UUID workspaceId
+    ) {
 
         String email = authentication.getName();
 
@@ -487,60 +521,71 @@ public class ProjectService {
 
         Page<Project> projectPage;
 
-        boolean isAdmin =
-                currentUser.getUserRole() == UserRole.ADMIN;
+        if (workspaceService != null) {
+            com.Santhosh1802.ProjectManagement.workspace.entity.Workspace activeWorkspace =
+                    workspaceService.resolveActiveWorkspace(workspaceId, authentication);
 
-        if (isAdmin) {
-
-            projectPage = projectRepository.searchAllProjects(
+            projectPage = projectRepository.searchWorkspaceProjects(
+                    activeWorkspace.getId(),
                     keyword,
                     request.getStatus(),
                     request.getOwnerId(),
                     pageable
             );
-
         } else {
+            boolean isAdmin =
+                    currentUser.getUserRole() == UserRole.ADMIN;
 
-            if (request.getOwnerId() != null &&
-                    !request.getOwnerId().equals(currentUser.getId())) {
+            if (isAdmin) {
 
-                throw new AccessDeniedException(
-                        "You are not allowed to search another user's projects"
+                projectPage = projectRepository.searchAllProjects(
+                        keyword,
+                        request.getStatus(),
+                        request.getOwnerId(),
+                        pageable
                 );
-            }
 
-            switch (request.getScope()) {
+            } else {
 
-                case OWNED -> projectPage =
-                        projectRepository.searchOwnedProjects(
-                                currentUser.getId(),
-                                keyword,
-                                request.getStatus(),
-                                pageable
-                        );
+                if (request.getOwnerId() != null &&
+                        !request.getOwnerId().equals(currentUser.getId())) {
 
-                case SHARED -> projectPage =
-                        projectRepository.searchSharedProjects(
-                                currentUser.getId(),
-                                keyword,
-                                request.getStatus(),
-                                pageable
-                        );
+                    throw new AccessDeniedException(
+                            "You are not allowed to search another user's projects"
+                    );
+                }
 
-                case ALL -> // For now this represents projects owned by the user.
-                    // Once ProjectMember is implemented,
-                    // this should become "all accessible projects".
-                        projectPage =
-                                projectRepository.searchOwnedProjects(
-                                        currentUser.getId(),
-                                        keyword,
-                                        request.getStatus(),
-                                        pageable
-                                );
+                switch (request.getScope()) {
 
-                default -> throw new IllegalArgumentException(
-                        "Invalid project scope"
-                );
+                    case OWNED -> projectPage =
+                            projectRepository.searchOwnedProjects(
+                                    currentUser.getId(),
+                                    keyword,
+                                    request.getStatus(),
+                                    pageable
+                            );
+
+                    case SHARED -> projectPage =
+                            projectRepository.searchSharedProjects(
+                                    currentUser.getId(),
+                                    keyword,
+                                    request.getStatus(),
+                                    pageable
+                            );
+
+                    case ALL ->
+                            projectPage =
+                                    projectRepository.searchOwnedProjects(
+                                            currentUser.getId(),
+                                            keyword,
+                                            request.getStatus(),
+                                            pageable
+                                    );
+
+                    default -> throw new IllegalArgumentException(
+                            "Invalid project scope"
+                    );
+                }
             }
         }
 

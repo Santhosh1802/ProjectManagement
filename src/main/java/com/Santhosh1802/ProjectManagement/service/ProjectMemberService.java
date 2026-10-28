@@ -39,17 +39,20 @@ public class ProjectMemberService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository workspaceMemberRepository;
 
     public ProjectMemberService(
             ProjectMemberRepository projectMemberRepository,
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            @Autowired(required = false) ApplicationEventPublisher eventPublisher
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository workspaceMemberRepository
     ) {
         this.projectMemberRepository = projectMemberRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
+        this.workspaceMemberRepository = workspaceMemberRepository;
     }
 
     /**
@@ -168,6 +171,22 @@ public class ProjectMemberService {
         Project project = projectRepository.findById(createProjectMemberRequest.getProjectId()).orElseThrow(() ->
                 new ProjectNotFoundException("Project of id: " + createProjectMemberRequest.getProjectId() + " not found")
         );
+
+        if (project.getWorkspace() != null && workspaceMemberRepository != null) {
+            if (project.getWorkspace().getWorkspaceType() == com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceType.PERSONAL) {
+                if (!project.getWorkspace().getOwner().getId().equals(user.getId())) {
+                    throw new IllegalArgumentException("Cannot add other users to projects within a personal workspace");
+                }
+            } else if (project.getWorkspace().getWorkspaceType() == com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceType.ORGANIZATION) {
+                boolean isOrgOwner = project.getWorkspace().getOwner().getId().equals(user.getId());
+                boolean isOrgMember = workspaceMemberRepository.existsByWorkspaceIdAndUserIdAndStatus(
+                        project.getWorkspace().getId(), user.getId(), com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMemberStatus.ACTIVE);
+                if (!isOrgOwner && !isOrgMember) {
+                    throw new IllegalArgumentException("User must be an active member of the organization before joining this project");
+                }
+            }
+        }
+
         projectMember.setUser(user);
         projectMember.setProject(project);
         boolean memberExist = projectMemberRepository.existsByUserIdAndProjectId(user.getId(), project.getId());

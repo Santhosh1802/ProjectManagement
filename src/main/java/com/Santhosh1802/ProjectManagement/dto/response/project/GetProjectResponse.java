@@ -22,4 +22,20 @@ public class GetProjectResponse {
     private ProjectOwnerResponse owner;
     private Instant createdAt;
     private Instant updatedAt;
+    private UUID workspaceId;
+    private String workspaceName;
+
+    public GetProjectResponse(
+            UUID id,
+            String name,
+            String description,
+            ProjectStatus projectStatus,
+            Instant startDate,
+            Instant dueDate,
+            ProjectOwnerResponse owner,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        this(id, name, description, projectStatus, startDate, dueDate, owner, createdAt, updatedAt, null, null);
+    }
 }

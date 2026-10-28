@@ -15,8 +15,17 @@ public interface EmailService {
      * Sends an email verification link to the recipient.
      *
      * @param toEmail The recipient's email address
-     * @param recipientName The recipient's first name
      * @param verificationToken The unhashed raw verification token
      */
     void sendVerificationEmail(String toEmail, String recipientName, String verificationToken);
+
+    /**
+     * Sends an invitation to join a workspace.
+     *
+     * @param toEmail The recipient's email address
+     * @param workspaceName The organization or workspace name
+     * @param inviterName The name of the user who sent the invite
+     * @param rawToken The unhashed raw invitation token
+     */
+    void sendWorkspaceInvitationEmail(String toEmail, String workspaceName, String inviterName, String rawToken);
 }

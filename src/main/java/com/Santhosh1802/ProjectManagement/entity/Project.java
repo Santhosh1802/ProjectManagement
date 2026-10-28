@@ -33,6 +33,9 @@ public class Project {
     @ManyToOne
     @JoinColumn(name = "owner_id",nullable = false)
     private User owner;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "workspace_id")
+    private com.Santhosh1802.ProjectManagement.workspace.entity.Workspace workspace;
     @CreationTimestamp
     @Column(name = "created_at",nullable = false,updatable = false)
     private Instant createdAt;

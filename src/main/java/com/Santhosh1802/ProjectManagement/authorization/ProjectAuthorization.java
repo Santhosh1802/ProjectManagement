@@ -48,17 +48,21 @@ public class ProjectAuthorization {
             return false;
         }
 
-        // ADMIN is handled directly by @PreAuthorize.
-        // Project owner can view
-        if (isOwner(projectId, authentication)) {
-            return true;
-        }
-
-        // Project members can view
-        return projectMemberRepository.existsByProjectIdAndUserEmail(
-                projectId,
-                authentication.getName()
-        );
+        return projectRepository.findById(projectId)
+                .map(project -> {
+                    if (project.getOwner() != null && project.getOwner().getEmail().equals(authentication.getName())) {
+                        return true;
+                    }
+                    if (projectMemberRepository.existsByProjectIdAndUserEmail(projectId, authentication.getName())) {
+                        return true;
+                    }
+                    if (project.getWorkspace() != null && project.getWorkspace().getOwner() != null &&
+                            project.getWorkspace().getOwner().getEmail().equals(authentication.getName())) {
+                        return true;
+                    }
+                    return false;
+                })
+                .orElse(false);
     }
 
     private boolean isAuthenticated(Authentication authentication) {

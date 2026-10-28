@@ -80,11 +80,12 @@ public class ProjectController {
     @PostMapping
     public ResponseEntity<ApiResponse<GetProjectResponse>> createProject(
             @Valid @RequestBody CreateProjectRequest request,
+            @RequestHeader(value = "X-Workspace-Id", required = false) UUID workspaceId,
             Authentication authentication
     ) {
 
         GetProjectResponse project =
-                projectService.createProject(request, authentication);
+                projectService.createProject(request, authentication, workspaceId);
 
         ApiResponse<GetProjectResponse> response =
                 new ApiResponse<>(
@@ -186,13 +187,18 @@ public class ProjectController {
     public ResponseEntity<ApiResponse<PageResponse<GetProjectResponse>>>
     getProjects(
             @Valid @ModelAttribute GetProjectSearchRequest request,
+            @RequestHeader(value = "X-Workspace-Id", required = false) UUID workspaceIdHeader,
+            @RequestParam(value = "workspaceId", required = false) UUID workspaceIdParam,
             Authentication authentication
     ) {
+
+        UUID effectiveWorkspaceId = workspaceIdHeader != null ? workspaceIdHeader : workspaceIdParam;
 
         PageResponse<GetProjectResponse> projects =
                 projectService.searchProjects(
                         request,
-                        authentication
+                        authentication,
+                        effectiveWorkspaceId
                 );
 
         ApiResponse<PageResponse<GetProjectResponse>> response =

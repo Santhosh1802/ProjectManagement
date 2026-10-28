@@ -142,4 +142,36 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             @Param("status") ProjectStatus status,
             Pageable pageable
     );
+
+    @Query("""
+    SELECT DISTINCT p
+    FROM Project p
+    WHERE
+        p.workspace.id = :workspaceId
+        AND (
+            :keyword IS NULL
+            OR :keyword = ''
+            OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            OR LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%'))
+        )
+        AND (
+            :status IS NULL
+            OR p.projectStatus = :status
+        )
+        AND (
+            :ownerId IS NULL
+            OR p.owner.id = :ownerId
+        )
+    """)
+    Page<Project> searchWorkspaceProjects(
+            @Param("workspaceId") UUID workspaceId,
+            @Param("keyword") String keyword,
+            @Param("status") ProjectStatus status,
+            @Param("ownerId") UUID ownerId,
+            Pageable pageable
+    );
+
+    List<Project> findByWorkspaceId(UUID workspaceId);
+
+    List<Project> findByWorkspaceIsNull();
 }
