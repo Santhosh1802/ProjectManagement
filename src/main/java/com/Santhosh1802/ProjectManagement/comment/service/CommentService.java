@@ -5,6 +5,11 @@ import com.Santhosh1802.ProjectManagement.comment.dto.response.CommentAuthorResp
 import com.Santhosh1802.ProjectManagement.comment.dto.response.GetCommentResponse;
 import com.Santhosh1802.ProjectManagement.comment.entity.Comment;
 import com.Santhosh1802.ProjectManagement.comment.event.TaskCommentCreatedEvent;
+import com.Santhosh1802.ProjectManagement.comment.event.CommentMentionedEvent;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import com.Santhosh1802.ProjectManagement.comment.repository.CommentRepository;
 import com.Santhosh1802.ProjectManagement.entity.Task;
 import com.Santhosh1802.ProjectManagement.entity.User;
@@ -131,6 +136,19 @@ public class CommentService {
                     author.getId()
             ));
         }
+        if (eventPublisher != null) {
+            Set<String> mentionedEmails = extractMentionedEmails(request.getContent());
+            if (!mentionedEmails.isEmpty()) {
+                UUID projectId = task.getProject() != null ? task.getProject().getId() : null;
+                eventPublisher.publishEvent(CommentMentionedEvent.of(
+                        saved.getId(),
+                        task.getId(),
+                        projectId,
+                        author.getId(),
+                        mentionedEmails
+                ));
+            }
+        }
 
         return toResponse(saved);
     }
@@ -152,7 +170,7 @@ public class CommentService {
         }
 
         // Author-only or Admin authorization
-        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
         if (!isAdmin && !comment.getAuthor().getEmail().equals(authentication.getName())) {
             throw new org.springframework.security.access.AccessDeniedException("You can only edit your own comments");
         }
@@ -171,7 +189,7 @@ public class CommentService {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new IllegalArgumentException("Comment not found: " + commentId));
 
-        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
         boolean isAuthor = comment.getAuthor().getEmail().equals(authentication.getName());
 
         if (!isAdmin && !isAuthor) {
@@ -215,5 +233,20 @@ public class CommentService {
                 commentPage.isFirst(),
                 commentPage.isLast()
         );
+    }
+
+    private static final Pattern MENTION_EMAIL_PATTERN =
+            Pattern.compile("@([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})");
+
+    private Set<String> extractMentionedEmails(String content) {
+        Set<String> emails = new LinkedHashSet<>();
+        if (content == null || content.isBlank()) {
+            return emails;
+        }
+        Matcher matcher = MENTION_EMAIL_PATTERN.matcher(content);
+        while (matcher.find()) {
+            emails.add(matcher.group(1).toLowerCase());
+        }
+        return emails;
     }
 }

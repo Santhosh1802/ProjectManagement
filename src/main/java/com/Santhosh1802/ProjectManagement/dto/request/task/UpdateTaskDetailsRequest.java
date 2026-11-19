@@ -1,6 +1,5 @@
 package com.Santhosh1802.ProjectManagement.dto.request.task;
 
-
 import com.Santhosh1802.ProjectManagement.util.TaskPriority;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
 import jakarta.persistence.EnumType;
@@ -13,6 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -24,11 +24,11 @@ public class UpdateTaskDetailsRequest {
     private UUID id;
 
     @NotBlank(message = "title is required")
-    @Size(min = 1, max = 100,message = "title should be of length between 1 and 100 characters")
+    @Size(min = 1, max = 100, message = "title should be of length between 1 and 100 characters")
     private String title;
 
     @NotBlank(message = "description is required")
-    @Size(min = 10, max = 300 , message = "description should be of length between 10 and 300 characters")
+    @Size(min = 10, max = 300, message = "description should be of length between 10 and 300 characters")
     private String description;
 
     @NotNull(message = "taskStatus is required")
@@ -50,4 +50,20 @@ public class UpdateTaskDetailsRequest {
 
     @NotNull(message = "created by id is required")
     private UUID createdById;
+
+    private List<UUID> assigneeIds;
+
+    public UpdateTaskDetailsRequest(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            UUID projectId,
+            UUID assignedToId,
+            UUID createdById
+    ) {
+        this(id, title, description, taskStatus, taskPriority, dueDate, projectId, assignedToId, createdById, null);
+    }
 }

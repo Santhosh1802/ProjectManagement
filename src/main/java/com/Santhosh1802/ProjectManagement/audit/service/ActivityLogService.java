@@ -52,7 +52,6 @@ public class ActivityLogService {
                 .toList();
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskStatusChanged(TaskStatusChangedEvent event) {
         log.debug("Recording activity for TaskStatusChangedEvent: {}", event.eventId());
@@ -75,7 +74,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskCreated(TaskCreatedEvent event) {
         log.debug("Recording activity for TaskCreatedEvent: {}", event.eventId());
@@ -98,7 +96,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskUpdated(TaskUpdatedEvent event) {
         log.debug("Recording activity for TaskUpdatedEvent: {}", event.eventId());
@@ -121,7 +118,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskCommentCreated(TaskCommentCreatedEvent event) {
         log.debug("Recording activity for TaskCommentCreatedEvent: {}", event.eventId());
@@ -144,7 +140,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onProjectCreated(ProjectCreatedEvent event) {
         log.debug("Recording activity for ProjectCreatedEvent: {}", event.eventId());
@@ -167,7 +162,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onProjectMemberAdded(ProjectMemberAddedEvent event) {
         log.debug("Recording activity for ProjectMemberAddedEvent: {}", event.eventId());
@@ -189,7 +183,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskDependencyCreated(com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyCreatedEvent event) {
         log.debug("Recording activity for TaskDependencyCreatedEvent: {}", event.eventId());
@@ -212,7 +205,6 @@ public class ActivityLogService {
         activityLogRepository.save(logEntry);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskDependencyRemoved(com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyRemovedEvent event) {
         log.debug("Recording activity for TaskDependencyRemovedEvent: {}", event.eventId());
@@ -229,6 +221,51 @@ public class ActivityLogService {
                 .actorName(actorName)
                 .actorEmail(actorEmail)
                 .actionType("TASK_DEPENDENCY_REMOVED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTaskSubtaskToggled(com.Santhosh1802.ProjectManagement.tasks.event.TaskSubtaskToggledEvent event) {
+        log.debug("Recording activity for TaskSubtaskToggledEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "User";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        String details = (event.completed() ? "Completed subtask '" : "Reopened subtask '") + event.subtaskTitle() + "'";
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(event.taskId())
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("TASK_SUBTASK_TOGGLED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTaskCoAssigneesAdded(com.Santhosh1802.ProjectManagement.tasks.event.TaskCoAssigneesAddedEvent event) {
+        log.debug("Recording activity for TaskCoAssigneesAddedEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "User";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        int count = event.addedAssigneeIds() != null ? event.addedAssigneeIds().size() : 0;
+        String details = "Added " + count + " co-assignee" + (count == 1 ? "" : "s") + " to task '" + event.taskTitle() + "'";
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(event.taskId())
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("TASK_ASSIGNEES_UPDATED")
                 .details(details)
                 .build();
 

@@ -126,10 +126,11 @@ public class TaskController {
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<PageResponse<GetTaskResponse>>> searchTasks(
             @Valid @ModelAttribute com.Santhosh1802.ProjectManagement.dto.request.task.TaskSearchRequest request,
+            @RequestHeader(value = "X-Workspace-Id", required = false) UUID workspaceId,
             Authentication authentication
     ) {
         PageResponse<GetTaskResponse> taskResponse =
-                taskService.searchTasks(request, authentication);
+                taskService.searchTasks(request, authentication, workspaceId);
 
         ApiResponse<PageResponse<GetTaskResponse>> response =
                 new ApiResponse<>(

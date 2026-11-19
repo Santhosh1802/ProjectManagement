@@ -28,4 +28,10 @@ public class UpdateUserProfileRequest {
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email address")
     private String email;
+
+    private String avatarUrl;
+
+    public UpdateUserProfileRequest(UUID id, String firstName, String lastName, String email) {
+        this(id, firstName, lastName, email, null);
+    }
 }

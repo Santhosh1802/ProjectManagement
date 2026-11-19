@@ -1,6 +1,5 @@
 package com.Santhosh1802.ProjectManagement.dto.response.user;
 
-
 import com.Santhosh1802.ProjectManagement.util.UserRole;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,5 +23,21 @@ public class GetUserResponse {
     private Instant createdAt;
     private Instant updatedAt;
     private Instant lastLoginAt;
+    private String avatarUrl;
+    private Boolean mfaEnabled;
 
+    public GetUserResponse(
+            UUID id,
+            String firstName,
+            String lastName,
+            String email,
+            UserRole userRole,
+            Boolean isActive,
+            Boolean emailVerified,
+            Instant createdAt,
+            Instant updatedAt,
+            Instant lastLoginAt
+    ) {
+        this(id, firstName, lastName, email, userRole, isActive, emailVerified, createdAt, updatedAt, lastLoginAt, null, false);
+    }
 }

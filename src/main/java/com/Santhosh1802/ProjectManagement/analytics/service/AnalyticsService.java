@@ -11,6 +11,7 @@ import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
 import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
 import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
 import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.util.SecurityUtil;
 import com.Santhosh1802.ProjectManagement.util.TaskPriority;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
 import org.springframework.data.domain.PageRequest;
@@ -44,32 +45,41 @@ public class AnalyticsService {
     }
 
     /**
-     * Resolves all projects accessible to the current user (owned + member), or all projects for ADMIN.
+     * Resolves all projects accessible to the current user (owned + member), or all projects for ADMIN/SUPER_ADMIN,
+     * optionally scoped to a specific workspace.
      */
-    private List<Project> resolveAccessibleProjects(Authentication authentication) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    private List<Project> resolveAccessibleProjects(Authentication authentication, UUID workspaceId) {
+        boolean isAdmin = SecurityUtil.isAdmin(authentication);
 
+        List<Project> baseProjects;
         if (isAdmin) {
-            return projectRepository.findAll();
+            baseProjects = workspaceId != null
+                    ? projectRepository.findByWorkspaceId(workspaceId)
+                    : projectRepository.findAll();
+        } else {
+            User user = userRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
+
+            List<Project> owned = projectRepository.findProjectsByOwner(user);
+            List<ProjectMember> memberships = projectMemberRepository.findByUserId(user.getId(), org.springframework.data.domain.Pageable.unpaged()).getContent();
+            List<Project> shared = memberships.stream().map(ProjectMember::getProject).toList();
+
+            Map<UUID, Project> projectMap = new LinkedHashMap<>();
+            for (Project p : owned) {
+                projectMap.put(p.getId(), p);
+            }
+            for (Project p : shared) {
+                projectMap.putIfAbsent(p.getId(), p);
+            }
+            baseProjects = new ArrayList<>(projectMap.values());
         }
 
-        User user = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
-
-        List<Project> owned = projectRepository.findProjectsByOwner(user);
-        List<ProjectMember> memberships = projectMemberRepository.findByUserId(user.getId(), org.springframework.data.domain.Pageable.unpaged()).getContent();
-        List<Project> shared = memberships.stream().map(ProjectMember::getProject).toList();
-
-        Map<UUID, Project> projectMap = new LinkedHashMap<>();
-        for (Project p : owned) {
-            projectMap.put(p.getId(), p);
+        if (workspaceId == null) {
+            return baseProjects;
         }
-        for (Project p : shared) {
-            projectMap.putIfAbsent(p.getId(), p);
-        }
-
-        return new ArrayList<>(projectMap.values());
+        return baseProjects.stream()
+                .filter(p -> p.getWorkspace() != null && workspaceId.equals(p.getWorkspace().getId()))
+                .toList();
     }
 
     /**
@@ -77,7 +87,15 @@ public class AnalyticsService {
      */
     @Transactional(readOnly = true)
     public OverviewAnalyticsResponse getOverviewAnalytics(Authentication authentication) {
-        List<Project> projects = resolveAccessibleProjects(authentication);
+        return getOverviewAnalytics(authentication, null);
+    }
+
+    /**
+     * Overview analytics across accessible projects, optionally scoped to a workspace.
+     */
+    @Transactional(readOnly = true)
+    public OverviewAnalyticsResponse getOverviewAnalytics(Authentication authentication, UUID workspaceId) {
+        List<Project> projects = resolveAccessibleProjects(authentication, workspaceId);
 
         if (projects.isEmpty()) {
             return OverviewAnalyticsResponse.builder()
@@ -256,6 +274,14 @@ public class AnalyticsService {
      */
     @Transactional(readOnly = true)
     public WorkloadAnalyticsResponse getWorkloadAnalytics(UUID projectIdFilter, Authentication authentication) {
+        return getWorkloadAnalytics(projectIdFilter, authentication, null);
+    }
+
+    /**
+     * Team workload summary for accessible projects, optionally scoped to a workspace.
+     */
+    @Transactional(readOnly = true)
+    public WorkloadAnalyticsResponse getWorkloadAnalytics(UUID projectIdFilter, Authentication authentication, UUID workspaceId) {
         List<Project> projects;
         if (projectIdFilter != null) {
             Project project = projectRepository.findById(projectIdFilter)
@@ -263,7 +289,7 @@ public class AnalyticsService {
             validateProjectAccess(project, authentication);
             projects = List.of(project);
         } else {
-            projects = resolveAccessibleProjects(authentication);
+            projects = resolveAccessibleProjects(authentication, workspaceId);
         }
 
         if (projects.isEmpty()) {
@@ -343,9 +369,7 @@ public class AnalyticsService {
     }
 
     private void validateProjectAccess(Project project, Authentication authentication) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (isAdmin) {
+        if (SecurityUtil.isAdmin(authentication)) {
             return;
         }
 

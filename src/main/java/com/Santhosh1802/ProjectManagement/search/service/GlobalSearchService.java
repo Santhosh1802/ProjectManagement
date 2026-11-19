@@ -12,6 +12,7 @@ import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
 import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
 import com.Santhosh1802.ProjectManagement.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.search.dto.GlobalSearchResponse;
+import com.Santhosh1802.ProjectManagement.util.SecurityUtil;
 import com.Santhosh1802.ProjectManagement.util.UserRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -51,10 +52,12 @@ public class GlobalSearchService {
                 .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
     }
 
-    private Set<UUID> resolveAccessibleProjectIds(User user, boolean isAdmin) {
+    private Set<UUID> resolveAccessibleProjectIds(User user, boolean isAdmin, UUID workspaceId) {
         Set<UUID> projectIds = new HashSet<>();
         if (isAdmin) {
-            List<Project> all = projectRepository.findAll();
+            List<Project> all = workspaceId != null
+                    ? projectRepository.findByWorkspaceId(workspaceId)
+                    : projectRepository.findAll();
             for (Project p : all) {
                 projectIds.add(p.getId());
             }
@@ -63,14 +66,17 @@ public class GlobalSearchService {
 
         List<Project> owned = projectRepository.findProjectsByOwner(user);
         for (Project p : owned) {
-            projectIds.add(p.getId());
+            if (workspaceId == null || (p.getWorkspace() != null && workspaceId.equals(p.getWorkspace().getId()))) {
+                projectIds.add(p.getId());
+            }
         }
         List<ProjectMember> memberships = projectMemberRepository.findByUserId(
                 user.getId(), org.springframework.data.domain.Pageable.unpaged()
         ).getContent();
         for (ProjectMember m : memberships) {
-            if (m.getProject() != null) {
-                projectIds.add(m.getProject().getId());
+            Project p = m.getProject();
+            if (p != null && (workspaceId == null || (p.getWorkspace() != null && workspaceId.equals(p.getWorkspace().getId())))) {
+                projectIds.add(p.getId());
             }
         }
         return projectIds;
@@ -78,6 +84,11 @@ public class GlobalSearchService {
 
     @Transactional(readOnly = true)
     public GlobalSearchResponse globalSearch(String rawKeyword, int limit, Authentication authentication) {
+        return globalSearch(rawKeyword, limit, authentication, null);
+    }
+
+    @Transactional(readOnly = true)
+    public GlobalSearchResponse globalSearch(String rawKeyword, int limit, Authentication authentication, UUID workspaceId) {
         if (rawKeyword == null || rawKeyword.trim().length() < 2) {
             return GlobalSearchResponse.builder()
                     .projects(Collections.emptyList())
@@ -91,39 +102,44 @@ public class GlobalSearchService {
         int safeLimit = Math.max(1, Math.min(limit, 20));
 
         User currentUser = getAuthenticatedUser(authentication);
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        boolean isManager = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+        boolean isAdmin = SecurityUtil.isAdmin(authentication);
+        boolean isManager = SecurityUtil.isManagerOrAbove(authentication);
 
-        Set<UUID> accessibleProjectIds = resolveAccessibleProjectIds(currentUser, isAdmin);
+        Set<UUID> accessibleProjectIds = resolveAccessibleProjectIds(currentUser, isAdmin, workspaceId);
 
         // 1. Projects
         List<GlobalSearchResponse.GlobalSearchProjectItem> projectItems = new ArrayList<>();
         if (isAdmin) {
             Page<Project> page = projectRepository.searchAllProjects(
-                    keyword, null, null, PageRequest.of(0, safeLimit)
+                    keyword, null, null, PageRequest.of(0, safeLimit * 3)
             );
-            projectItems = page.getContent().stream().map(p -> GlobalSearchResponse.GlobalSearchProjectItem.builder()
-                    .id(p.getId())
-                    .name(p.getName())
-                    .description(p.getDescription())
-                    .status(p.getProjectStatus() != null ? p.getProjectStatus().name() : null)
-                    .ownerName(p.getOwner() != null ? (p.getOwner().getFirstName() + " " + p.getOwner().getLastName()).trim() : null)
-                    .dueDate(p.getDueDate())
-                    .build()
-            ).toList();
+            projectItems = page.getContent().stream()
+                    .filter(p -> workspaceId == null || (p.getWorkspace() != null && workspaceId.equals(p.getWorkspace().getId())))
+                    .limit(safeLimit)
+                    .map(p -> GlobalSearchResponse.GlobalSearchProjectItem.builder()
+                            .id(p.getId())
+                            .name(p.getName())
+                            .description(p.getDescription())
+                            .status(p.getProjectStatus() != null ? p.getProjectStatus().name() : null)
+                            .ownerName(p.getOwner() != null ? (p.getOwner().getFirstName() + " " + p.getOwner().getLastName()).trim() : null)
+                            .dueDate(p.getDueDate())
+                            .build()
+                    ).toList();
         } else if (!accessibleProjectIds.isEmpty()) {
             Page<Project> ownedPage = projectRepository.searchOwnedProjects(
-                    currentUser.getId(), keyword, null, PageRequest.of(0, safeLimit)
+                    currentUser.getId(), keyword, null, PageRequest.of(0, safeLimit * 2)
             );
             Page<Project> sharedPage = projectRepository.searchSharedProjects(
-                    currentUser.getId(), keyword, null, PageRequest.of(0, safeLimit)
+                    currentUser.getId(), keyword, null, PageRequest.of(0, safeLimit * 2)
             );
 
             Map<UUID, Project> combined = new LinkedHashMap<>();
-            ownedPage.getContent().forEach(p -> combined.put(p.getId(), p));
-            sharedPage.getContent().forEach(p -> combined.putIfAbsent(p.getId(), p));
+            ownedPage.getContent().stream()
+                    .filter(p -> workspaceId == null || (p.getWorkspace() != null && workspaceId.equals(p.getWorkspace().getId())))
+                    .forEach(p -> combined.put(p.getId(), p));
+            sharedPage.getContent().stream()
+                    .filter(p -> workspaceId == null || (p.getWorkspace() != null && workspaceId.equals(p.getWorkspace().getId())))
+                    .forEach(p -> combined.putIfAbsent(p.getId(), p));
 
             projectItems = combined.values().stream().limit(safeLimit).map(p -> GlobalSearchResponse.GlobalSearchProjectItem.builder()
                     .id(p.getId())

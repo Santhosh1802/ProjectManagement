@@ -50,19 +50,22 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final com.Santhosh1802.ProjectManagement.service.PasswordRecoveryService passwordRecoveryService;
     private final com.Santhosh1802.ProjectManagement.service.EmailVerificationService emailVerificationService;
+    private final com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService;
 
     public AuthController(
             AuthService authService,
             AuthenticationManager authenticationManager,
             SecurityContextRepository securityContextRepository,
             com.Santhosh1802.ProjectManagement.service.PasswordRecoveryService passwordRecoveryService,
-            com.Santhosh1802.ProjectManagement.service.EmailVerificationService emailVerificationService
+            com.Santhosh1802.ProjectManagement.service.EmailVerificationService emailVerificationService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService
     ) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.passwordRecoveryService = passwordRecoveryService;
         this.emailVerificationService = emailVerificationService;
+        this.accessPolicyService = accessPolicyService;
     }
 
     /**
@@ -142,6 +145,20 @@ public class AuthController {
                         loginUserRequest.getPassword()
                 )
         );
+
+        if (authService.isMfaEnabledForEmail(loginUserRequest.getEmail())) {
+            String mfaCode = loginUserRequest.getMfaCode();
+            if (mfaCode == null || mfaCode.isBlank()) {
+                ApiResponse<GetUserResponse> mfaRequiredResponse = new ApiResponse<>(
+                        LocalDateTime.now(),
+                        HttpStatus.ACCEPTED.value(),
+                        "MFA_REQUIRED",
+                        null
+                );
+                return ResponseEntity.status(HttpStatus.ACCEPTED).body(mfaRequiredResponse);
+            }
+            authService.verifyMfaForLogin(loginUserRequest.getEmail(), mfaCode);
+        }
 
         SecurityContext context =
                 SecurityContextHolder.createEmptyContext();
@@ -337,6 +354,20 @@ public class AuthController {
     /**
      * Verifies user email via POST body with token.
      */
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ApiResponse<String>> verifyEmailOtp(
+            @Valid @RequestBody com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyOtpRequest request
+    ) {
+        emailVerificationService.verifyEmailWithOtp(request);
+        ApiResponse<String> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Email successfully verified. Thank you!",
+                "Email verified"
+        );
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/verify-email")
     public ResponseEntity<ApiResponse<String>> verifyEmail(
             @Valid @RequestBody com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyEmailRequest request
@@ -385,5 +416,73 @@ public class AuthController {
                 message
         );
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/mfa/setup")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> setupMfa(
+            Authentication authentication
+    ) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new UserNotAuthenticatedException("User not authenticated");
+        }
+        java.util.Map<String, Object> setupData = authService.initiateMfaSetup(authentication.getName());
+        return ResponseEntity.ok(new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "MFA setup initialized",
+                setupData
+        ));
+    }
+
+    @PostMapping("/mfa/enable")
+    public ResponseEntity<ApiResponse<GetUserResponse>> enableMfa(
+            @RequestBody java.util.Map<String, String> body,
+            Authentication authentication
+    ) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new UserNotAuthenticatedException("User not authenticated");
+        }
+        String code = body != null ? body.get("code") : null;
+        GetUserResponse updated = authService.enableMfa(authentication.getName(), code);
+        return ResponseEntity.ok(new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Two-factor authentication enabled successfully",
+                updated
+        ));
+    }
+
+    @PostMapping("/mfa/disable")
+    public ResponseEntity<ApiResponse<GetUserResponse>> disableMfa(
+            @RequestBody java.util.Map<String, String> body,
+            Authentication authentication
+    ) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new UserNotAuthenticatedException("User not authenticated");
+        }
+        String password = body != null ? body.get("password") : null;
+        GetUserResponse updated = authService.disableMfa(authentication.getName(), password);
+        return ResponseEntity.ok(new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Two-factor authentication disabled",
+                updated
+        ));
+    }
+
+    @GetMapping("/access-policy")
+    public ResponseEntity<ApiResponse<com.Santhosh1802.ProjectManagement.superadmin.dto.AccessControlPolicyDto>> getActiveAccessPolicy() {
+        com.Santhosh1802.ProjectManagement.superadmin.dto.AccessControlPolicyDto policy =
+                accessPolicyService != null
+                        ? accessPolicyService.getPolicy()
+                        : new com.Santhosh1802.ProjectManagement.superadmin.dto.AccessControlPolicyDto(
+                        true, true, true, true, true, true, true, true, true, false,
+                        3, 5, 3, 25, 50, 25, -1, -1, -1, 50, "system", java.time.Instant.now());
+        return ResponseEntity.ok(new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Access control policy retrieved",
+                policy
+        ));
     }
 }

@@ -1,6 +1,7 @@
 package com.Santhosh1802.ProjectManagement.notification.service;
 
 import com.Santhosh1802.ProjectManagement.comment.event.TaskCommentCreatedEvent;
+import com.Santhosh1802.ProjectManagement.comment.event.CommentMentionedEvent;
 import com.Santhosh1802.ProjectManagement.entity.Project;
 import com.Santhosh1802.ProjectManagement.entity.Task;
 import com.Santhosh1802.ProjectManagement.entity.User;
@@ -16,8 +17,10 @@ import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
 import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
 import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
 import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.tasks.event.TaskCoAssigneesAddedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
+import com.Santhosh1802.ProjectManagement.tasks.event.TaskSubtaskToggledEvent;
 import com.Santhosh1802.ProjectManagement.util.PageResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -138,7 +141,6 @@ public class NotificationService {
     // Rollback-safe via AFTER_COMMIT + REQUIRES_NEW
     // ==========================================
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskCreated(TaskCreatedEvent event) {
         if (event.assignedToId() == null || event.assignedToId().equals(event.actorId())) {
@@ -155,7 +157,6 @@ public class NotificationService {
         });
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskStatusChanged(TaskStatusChangedEvent event) {
         taskRepository.findById(event.taskId()).ifPresent(task -> {
@@ -180,7 +181,6 @@ public class NotificationService {
         });
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onTaskCommentCreated(TaskCommentCreatedEvent event) {
         taskRepository.findById(event.taskId()).ifPresent(task -> {
@@ -203,7 +203,25 @@ public class NotificationService {
         });
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onCommentMentioned(CommentMentionedEvent event) {
+        if (event.mentionedEmails() == null || event.mentionedEmails().isEmpty()) {
+            return;
+        }
+        taskRepository.findById(event.taskId()).ifPresent(task -> {
+            String title = "You were mentioned";
+            String message = "You were mentioned in a comment on task: " + task.getTitle();
+            for (String email : event.mentionedEmails()) {
+                userRepository.findByEmail(email).ifPresent(mentioned -> {
+                    if (!mentioned.getId().equals(event.authorId())) {
+                        createAndDispatch(mentioned, NotificationType.COMMENT_MENTIONED, title, message,
+                                task.getId(), event.projectId(), event.authorId());
+                    }
+                });
+            }
+        });
+    }
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onProjectMemberAdded(ProjectMemberAddedEvent event) {
         userRepository.findById(event.userId()).ifPresent(member -> {
@@ -215,6 +233,52 @@ public class NotificationService {
                 createAndDispatch(member, NotificationType.PROJECT_MEMBER_ADDED, title, message,
                         null, event.projectId(), null);
             });
+        });
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTaskCoAssigneesAdded(TaskCoAssigneesAddedEvent event) {
+        if (event.addedAssigneeIds() == null || event.addedAssigneeIds().isEmpty()) {
+            return;
+        }
+
+        String title = "Added as Task Co-Assignee";
+        String message = "You were added as a co-assignee on task: " + event.taskTitle();
+
+        for (UUID assigneeId : event.addedAssigneeIds()) {
+            if (assigneeId != null && !assigneeId.equals(event.actorId())) {
+                userRepository.findById(assigneeId).ifPresent(recipient ->
+                        createAndDispatch(recipient, NotificationType.TASK_ASSIGNED, title, message,
+                                event.taskId(), event.projectId(), event.actorId())
+                );
+            }
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTaskSubtaskToggled(TaskSubtaskToggledEvent event) {
+        if (!event.completed()) {
+            return;
+        }
+
+        taskRepository.findById(event.taskId()).ifPresent(task -> {
+            User assignee = task.getAssignedTo();
+            User creator = task.getCreatedBy();
+
+            String title = "Subtask Completed";
+            String message = String.format("Subtask '%s' was completed on task '%s'",
+                    event.subtaskTitle(), task.getTitle());
+
+            if (assignee != null && !assignee.getId().equals(event.actorId())) {
+                createAndDispatch(assignee, NotificationType.TASK_STATUS_CHANGED, title, message,
+                        task.getId(), event.projectId(), event.actorId());
+            }
+
+            if (creator != null && !creator.getId().equals(event.actorId())
+                    && (assignee == null || !creator.getId().equals(assignee.getId()))) {
+                createAndDispatch(creator, NotificationType.TASK_STATUS_CHANGED, title, message,
+                        task.getId(), event.projectId(), event.actorId());
+            }
         });
     }
 

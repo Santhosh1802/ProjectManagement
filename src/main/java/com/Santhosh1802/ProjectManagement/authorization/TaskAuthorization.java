@@ -84,10 +84,29 @@ public class TaskAuthorization {
                 )
                 .orElse(false)
                 ||
+                taskRepository.isUserAssignedToTask(taskId, email)
+                ||
                 taskRepository.findById(taskId)
-                        .map(Task::getAssignedTo)
-                        .map(user -> user.getEmail().equals(email))
+                        .map(task -> isUserAssignedToTask(task, email))
                         .orElse(false);
+    }
+
+    private boolean isUserAssignedToTask(Task task, String email) {
+        if (task == null || email == null) {
+            return false;
+        }
+        if (task.getAssignedTo() != null && email.equalsIgnoreCase(task.getAssignedTo().getEmail())) {
+            return true;
+        }
+        try {
+            if (task.getAssignees() != null) {
+                return task.getAssignees().stream()
+                        .anyMatch(u -> u != null && u.getEmail() != null && email.equalsIgnoreCase(u.getEmail()));
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if assignees collection is uninitialized outside a session
+        }
+        return false;
     }
 
 
@@ -158,10 +177,7 @@ public class TaskAuthorization {
         return taskRepository.findById(taskId)
                 .map(task -> {
 
-                    if (task.getAssignedTo() != null
-                            && task.getAssignedTo()
-                            .getEmail()
-                            .equals(email)) {
+                    if (isUserAssignedToTask(task, email) || taskRepository.isUserAssignedToTask(taskId, email)) {
                         return true;
                     }
 

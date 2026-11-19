@@ -20,6 +20,13 @@ public interface EmailService {
     void sendVerificationEmail(String toEmail, String recipientName, String verificationToken);
 
     /**
+     * Sends an email verification link and 6-digit OTP to the recipient.
+     */
+    default void sendVerificationEmail(String toEmail, String recipientName, String verificationToken, String otp) {
+        sendVerificationEmail(toEmail, recipientName, verificationToken);
+    }
+
+    /**
      * Sends an invitation to join a workspace.
      *
      * @param toEmail The recipient's email address

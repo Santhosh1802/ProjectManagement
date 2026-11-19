@@ -14,6 +14,8 @@ import com.Santhosh1802.ProjectManagement.workflow.entity.WorkflowExecutionLog;
 import com.Santhosh1802.ProjectManagement.workflow.entity.WorkflowRule;
 import com.Santhosh1802.ProjectManagement.workflow.repository.WorkflowExecutionLogRepository;
 import com.Santhosh1802.ProjectManagement.workflow.repository.WorkflowRuleRepository;
+import com.Santhosh1802.ProjectManagement.workspace.entity.PlanTier;
+import com.Santhosh1802.ProjectManagement.workspace.exception.QuotaExceededException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -71,6 +73,20 @@ public class WorkflowRuleService {
         User creator = getCurrentUser(authentication);
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + projectId));
+
+        if (project.getWorkspace() != null) {
+            PlanTier plan = project.getWorkspace().getPlanTier() != null
+                    ? project.getWorkspace().getPlanTier()
+                    : PlanTier.FREE;
+            if (!plan.isWorkflowRulesUnlimited()) {
+                long existingRules = ruleRepository.findByProjectIdOrderByCreatedAtDesc(projectId).size();
+                if (existingRules >= plan.getMaxWorkflowRules()) {
+                    throw new QuotaExceededException(
+                            "Project workspace has reached the " + plan.name() + " plan limit of " + plan.getMaxWorkflowRules() + " workflow rules."
+                    );
+                }
+            }
+        }
 
         validateConditionsJson(request.getConditionsJson());
         validateActionsJson(request.getActionsJson(), project);

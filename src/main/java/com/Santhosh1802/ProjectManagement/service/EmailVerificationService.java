@@ -2,6 +2,7 @@ package com.Santhosh1802.ProjectManagement.service;
 
 import com.Santhosh1802.ProjectManagement.dto.request.auth.ResendVerificationRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyEmailRequest;
+import com.Santhosh1802.ProjectManagement.dto.request.auth.VerifyOtpRequest;
 import com.Santhosh1802.ProjectManagement.entity.EmailVerificationToken;
 import com.Santhosh1802.ProjectManagement.entity.User;
 import com.Santhosh1802.ProjectManagement.exception.user.InvalidTokenException;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -26,6 +28,7 @@ public class EmailVerificationService {
             "If an unverified account with that email exists, a verification link has been sent.";
     private static final int MAX_REQUESTS_PER_HOUR = 5;
     private static final Duration TOKEN_EXPIRY_DURATION = Duration.ofHours(24);
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
@@ -51,17 +54,52 @@ public class EmailVerificationService {
 
         String rawToken = TokenSecurityUtil.generateSecureToken();
         String tokenHash = TokenSecurityUtil.hashToken(rawToken);
+        String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+        String otpHash = hashOtp(user.getEmail(), otp);
 
         EmailVerificationToken token = new EmailVerificationToken();
         token.setUser(user);
         token.setTokenHash(tokenHash);
+        token.setOtpHash(otpHash);
         token.setExpiresAt(Instant.now().plus(TOKEN_EXPIRY_DURATION));
         token.setUsed(false);
 
         emailVerificationTokenRepository.save(token);
 
-        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), rawToken);
-        log.info("Email verification dispatched for user id: {}", user.getId());
+        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), rawToken, otp);
+        log.info("Email verification (link + OTP) dispatched for user id: {}", user.getId());
+    }
+
+    @Transactional
+    public void verifyEmailWithOtp(VerifyOtpRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new InvalidTokenException("Invalid or expired verification code."));
+
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            return;
+        }
+
+        String otpHash = hashOtp(normalizedEmail, request.getOtp().trim());
+        EmailVerificationToken token = emailVerificationTokenRepository.findByUserAndOtpHash(user, otpHash)
+                .orElseThrow(() -> new InvalidTokenException("Invalid or expired verification code."));
+
+        if (!token.isValid()) {
+            throw new InvalidTokenException("Verification code has expired. Please request a new code.");
+        }
+
+        user.setEmailVerified(true);
+        userRepository.save(user);
+
+        token.setUsed(true);
+        emailVerificationTokenRepository.save(token);
+        emailVerificationTokenRepository.invalidateAllActiveTokensForUser(user);
+
+        log.info("Email verified via OTP for user id: {}", user.getId());
+    }
+
+    private String hashOtp(String email, String otp) {
+        return TokenSecurityUtil.hashToken(email.trim().toLowerCase() + ":" + otp.trim());
     }
 
     @Transactional

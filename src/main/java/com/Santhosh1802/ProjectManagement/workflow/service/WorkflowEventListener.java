@@ -21,7 +21,6 @@ public class WorkflowEventListener {
         this.workflowEngine = workflowEngine;
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskCreated(TaskCreatedEvent event) {
         log.debug("Workflow trigger evaluated for TaskCreatedEvent: {}", event.taskId());
         try {
@@ -31,7 +30,6 @@ public class WorkflowEventListener {
         }
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskStatusChanged(TaskStatusChangedEvent event) {
         log.debug("Workflow trigger evaluated for TaskStatusChangedEvent: {}", event.taskId());
         try {
@@ -41,7 +39,6 @@ public class WorkflowEventListener {
         }
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskUpdated(TaskUpdatedEvent event) {
         log.debug("Workflow trigger evaluated for TaskUpdatedEvent: {}", event.taskId());
         try {

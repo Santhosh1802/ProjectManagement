@@ -31,8 +31,11 @@ public class AnalyticsController {
      * GET /api/analytics/overview
      */
     @GetMapping("/overview")
-    public ResponseEntity<ApiResponse<OverviewAnalyticsResponse>> getOverview(Authentication authentication) {
-        OverviewAnalyticsResponse overview = analyticsService.getOverviewAnalytics(authentication);
+    public ResponseEntity<ApiResponse<OverviewAnalyticsResponse>> getOverview(
+            @RequestHeader(value = "X-Workspace-Id", required = false) UUID workspaceId,
+            Authentication authentication
+    ) {
+        OverviewAnalyticsResponse overview = analyticsService.getOverviewAnalytics(authentication, workspaceId);
         return ResponseEntity.ok(new ApiResponse<>(
                 LocalDateTime.now(),
                 HttpStatus.OK.value(),
@@ -67,9 +70,10 @@ public class AnalyticsController {
     @GetMapping("/workload")
     public ResponseEntity<ApiResponse<WorkloadAnalyticsResponse>> getWorkload(
             @RequestParam(required = false) UUID projectId,
+            @RequestHeader(value = "X-Workspace-Id", required = false) UUID workspaceId,
             Authentication authentication
     ) {
-        WorkloadAnalyticsResponse workload = analyticsService.getWorkloadAnalytics(projectId, authentication);
+        WorkloadAnalyticsResponse workload = analyticsService.getWorkloadAnalytics(projectId, authentication, workspaceId);
         return ResponseEntity.ok(new ApiResponse<>(
                 LocalDateTime.now(),
                 HttpStatus.OK.value(),

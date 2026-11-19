@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/search")
@@ -26,9 +27,10 @@ public class GlobalSearchController {
     public ResponseEntity<ApiResponse<GlobalSearchResponse>> globalSearch(
             @RequestParam(required = false, defaultValue = "") String keyword,
             @RequestParam(required = false, defaultValue = "5") int limit,
+            @RequestHeader(value = "X-Workspace-Id", required = false) UUID workspaceId,
             Authentication authentication
     ) {
-        GlobalSearchResponse response = globalSearchService.globalSearch(keyword, limit, authentication);
+        GlobalSearchResponse response = globalSearchService.globalSearch(keyword, limit, authentication, workspaceId);
         return ResponseEntity.ok(new ApiResponse<>(
                 LocalDateTime.now(),
                 HttpStatus.OK.value(),

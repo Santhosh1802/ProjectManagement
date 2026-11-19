@@ -1,5 +1,6 @@
 package com.Santhosh1802.ProjectManagement.realtime.service;
 
+import com.Santhosh1802.ProjectManagement.kafka.DomainEventEnvelope;
 import com.Santhosh1802.ProjectManagement.notification.dto.response.NotificationResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +39,43 @@ public class RealtimePushService {
             );
         } catch (Exception e) {
             log.error("Failed to push realtime notification to user {}: {}", recipientUsername, e.getMessage());
+        }
+    }
+
+    /**
+     * Broadcasts a domain event envelope to connected STOMP clients on /topic/domain-events
+     * so TanStack Query caches can invalidate selectively without page reloads.
+     */
+    public void broadcastDomainEvent(DomainEventEnvelope envelope) {
+        if (envelope == null) {
+            return;
+        }
+        try {
+            messagingTemplate.convertAndSend("/topic/domain-events", envelope);
+        } catch (Exception e) {
+            log.error("Failed to broadcast domain event {}: {}", envelope.eventType(), e.getMessage());
+        }
+    }
+
+    public void broadcastWhiteboardUpdate(java.util.UUID whiteboardId, Object payload) {
+        if (whiteboardId == null || payload == null) {
+            return;
+        }
+        try {
+            messagingTemplate.convertAndSend("/topic/whiteboards/" + whiteboardId, payload);
+        } catch (Exception e) {
+            log.error("Failed to broadcast whiteboard update {}: {}", whiteboardId, e.getMessage());
+        }
+    }
+
+    public void broadcastChatMessage(java.util.UUID channelId, Object payload) {
+        if (channelId == null || payload == null) {
+            return;
+        }
+        try {
+            messagingTemplate.convertAndSend("/topic/chat/" + channelId, payload);
+        } catch (Exception e) {
+            log.error("Failed to broadcast chat message {}: {}", channelId, e.getMessage());
         }
     }
 }

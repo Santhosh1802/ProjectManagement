@@ -40,6 +40,8 @@ public class ProjectMemberService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository workspaceMemberRepository;
+    private final com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService;
+    private final com.Santhosh1802.ProjectManagement.chat.service.ChatService chatService;
 
     public ProjectMemberService(
             ProjectMemberRepository projectMemberRepository,
@@ -48,11 +50,37 @@ public class ProjectMemberService {
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository workspaceMemberRepository
     ) {
+        this(projectMemberRepository, projectRepository, userRepository, eventPublisher, workspaceMemberRepository, null, null);
+    }
+
+    public ProjectMemberService(
+            ProjectMemberRepository projectMemberRepository,
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository workspaceMemberRepository,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService
+    ) {
+        this(projectMemberRepository, projectRepository, userRepository, eventPublisher, workspaceMemberRepository, accessPolicyService, null);
+    }
+
+    @Autowired
+    public ProjectMemberService(
+            ProjectMemberRepository projectMemberRepository,
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository workspaceMemberRepository,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.chat.service.ChatService chatService
+    ) {
         this.projectMemberRepository = projectMemberRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
         this.workspaceMemberRepository = workspaceMemberRepository;
+        this.accessPolicyService = accessPolicyService;
+        this.chatService = chatService;
     }
 
     /**
@@ -173,8 +201,13 @@ public class ProjectMemberService {
         );
 
         if (project.getWorkspace() != null && workspaceMemberRepository != null) {
+            boolean allowPersonalWsMembers = accessPolicyService != null
+                    && accessPolicyService.getPolicy().allowPersonalWorkspaceProjectMembers();
+            boolean autoEnrollOrg = accessPolicyService != null
+                    && accessPolicyService.getPolicy().autoEnrollProjectMembersIntoOrg();
+
             if (project.getWorkspace().getWorkspaceType() == com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceType.PERSONAL) {
-                if (!project.getWorkspace().getOwner().getId().equals(user.getId())) {
+                if (!allowPersonalWsMembers && !project.getWorkspace().getOwner().getId().equals(user.getId())) {
                     throw new IllegalArgumentException("Cannot add other users to projects within a personal workspace");
                 }
             } else if (project.getWorkspace().getWorkspaceType() == com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceType.ORGANIZATION) {
@@ -182,7 +215,22 @@ public class ProjectMemberService {
                 boolean isOrgMember = workspaceMemberRepository.existsByWorkspaceIdAndUserIdAndStatus(
                         project.getWorkspace().getId(), user.getId(), com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMemberStatus.ACTIVE);
                 if (!isOrgOwner && !isOrgMember) {
-                    throw new IllegalArgumentException("User must be an active member of the organization before joining this project");
+                    if (autoEnrollOrg) {
+                        com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMember wm =
+                                workspaceMemberRepository.findByWorkspaceIdAndUserId(project.getWorkspace().getId(), user.getId())
+                                        .orElseGet(() -> {
+                                            com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMember created =
+                                                    new com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMember();
+                                            created.setWorkspace(project.getWorkspace());
+                                            created.setUser(user);
+                                            created.setRole(com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceRole.MEMBER);
+                                            return created;
+                                        });
+                        wm.setStatus(com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMemberStatus.ACTIVE);
+                        workspaceMemberRepository.save(wm);
+                    } else {
+                        throw new IllegalArgumentException("User must be an active member of the organization before joining this project");
+                    }
                 }
             }
         }
@@ -195,6 +243,17 @@ public class ProjectMemberService {
         }
         projectMember.setProjectRole(createProjectMemberRequest.getProjectRole());
         ProjectMember savedMember = projectMemberRepository.save(projectMember);
+
+        if (chatService != null) {
+            try {
+                chatService.announceMemberJoinedProject(
+                        project,
+                        user,
+                        savedMember.getProjectRole() != null ? savedMember.getProjectRole().name() : "MEMBER"
+                );
+            } catch (Exception ignored) {
+            }
+        }
 
         if (eventPublisher != null) {
             eventPublisher.publishEvent(ProjectMemberAddedEvent.of(

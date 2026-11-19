@@ -49,9 +49,21 @@ public class SendGridEmailService implements EmailService {
     @Override
     @Async
     public void sendVerificationEmail(String toEmail, String recipientName, String verificationToken) {
+        sendVerificationEmail(toEmail, recipientName, verificationToken, null);
+    }
+
+    @Override
+    @Async
+    public void sendVerificationEmail(String toEmail, String recipientName, String verificationToken, String otp) {
         String verifyUrl = frontendUrl + "/verify-email?token=" + verificationToken;
-        String subject = "Verify Your DevFlow Account Email";
-        String htmlContent = buildVerificationHtml(recipientName, verifyUrl);
+        String subject = otp != null
+                ? "Your DevFlow Verification Code: " + otp
+                : "Verify Your DevFlow Account Email";
+        String htmlContent = buildVerificationHtml(recipientName, verifyUrl, otp);
+
+        if (apiKey.isBlank() && otp != null) {
+            log.info("[EmailService: Mock Mode] Verification OTP for '{}': {}", toEmail, otp);
+        }
 
         dispatchEmail(toEmail, subject, htmlContent, "email-verification");
     }
@@ -154,8 +166,14 @@ public class SendGridEmailService implements EmailService {
                 "</div></body></html>";
     }
 
-    private String buildVerificationHtml(String recipientName, String verifyUrl) {
+    private String buildVerificationHtml(String recipientName, String verifyUrl, String otp) {
         String name = (recipientName != null && !recipientName.isBlank()) ? recipientName : "there";
+        String otpSection = (otp != null && !otp.isBlank())
+                ? "<div style='background:#0f172a;border:1px solid #334155;border-radius:10px;padding:16px;text-align:center;margin:20px 0;'>"
+                + "<div style='font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#94a3b8;margin-bottom:6px;'>Verification Code</div>"
+                + "<div style='font-size:30px;font-weight:700;letter-spacing:6px;color:#38bdf8;font-family:monospace;'>" + escapeHtml(otp) + "</div>"
+                + "</div>"
+                : "";
         return "<!DOCTYPE html>" +
                 "<html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
                 "<style>" +
@@ -171,7 +189,8 @@ public class SendGridEmailService implements EmailService {
                 "<div class='logo'>DevFlow</div>" +
                 "<h1>Verify Your Email Address</h1>" +
                 "<p>Hi " + escapeHtml(name) + ",</p>" +
-                "<p>Thank you for signing up for DevFlow. Please click the button below to verify your email address and activate your account features. This verification link expires in <strong>24 hours</strong>.</p>" +
+                "<p>Thank you for signing up for DevFlow. Enter the 6-digit verification code below or click the verification button. This code expires in <strong>24 hours</strong>.</p>" +
+                otpSection +
                 "<p><a href='" + escapeHtml(verifyUrl) + "' class='button' target='_blank'>Verify Email</a></p>" +
                 "<p>If you didn't create an account with DevFlow, you can safely disregard this email.</p>" +
                 "<div class='footer'>DevFlow Project Management &bull; Built with security in mind.</div>" +

@@ -61,6 +61,7 @@ public class ProjectService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService workspaceService;
+    private final com.Santhosh1802.ProjectManagement.chat.service.ChatService chatService;
 
     public ProjectService(
             ProjectRepository projectRepository,
@@ -68,10 +69,22 @@ public class ProjectService {
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService workspaceService
     ) {
+        this(projectRepository, userRepository, eventPublisher, workspaceService, null);
+    }
+
+    @Autowired
+    public ProjectService(
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService workspaceService,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.chat.service.ChatService chatService
+    ) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
         this.workspaceService = workspaceService;
+        this.chatService = chatService;
     }
 
     /**
@@ -258,6 +271,7 @@ public class ProjectService {
         com.Santhosh1802.ProjectManagement.workspace.entity.Workspace workspace = null;
         if (workspaceService != null) {
             workspace = workspaceService.resolveActiveWorkspace(workspaceId, authentication);
+            workspaceService.assertProjectQuotaAvailable(workspace);
         }
 
         Project project = new Project();
@@ -271,6 +285,13 @@ public class ProjectService {
         project.setWorkspace(workspace);
 
         Project savedProject = projectRepository.save(project);
+
+        if (chatService != null) {
+            try {
+                chatService.ensureProjectChannelAndAnnounceCreation(savedProject, owner);
+            } catch (Exception ignored) {
+            }
+        }
 
         if (eventPublisher != null) {
             eventPublisher.publishEvent(ProjectCreatedEvent.of(

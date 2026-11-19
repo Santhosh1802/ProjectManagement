@@ -9,6 +9,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -26,5 +28,38 @@ public class GetTaskResponse {
     private GetUserResponse createdBy;
     private Instant createdAt;
     private Instant updatedAt;
+    private List<GetUserResponse> assignees = new ArrayList<>();
+    private long subtaskCount;
+    private long completedSubtaskCount;
 
+    public GetTaskResponse(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            GetProjectResponse project,
+            GetUserResponse assignedTo,
+            GetUserResponse createdBy,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        this(
+                id,
+                title,
+                description,
+                taskStatus,
+                taskPriority,
+                dueDate,
+                project,
+                assignedTo,
+                createdBy,
+                createdAt,
+                updatedAt,
+                assignedTo != null ? List.of(assignedTo) : List.of(),
+                0L,
+                0L
+        );
+    }
 }

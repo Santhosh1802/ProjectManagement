@@ -4,10 +4,19 @@ import com.Santhosh1802.ProjectManagement.entity.Project;
 import com.Santhosh1802.ProjectManagement.entity.ProjectMember;
 import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
 import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService;
 import com.Santhosh1802.ProjectManagement.util.ProjectRole;
+import com.Santhosh1802.ProjectManagement.util.SecurityUtil;
+import com.Santhosh1802.ProjectManagement.workspace.entity.Workspace;
+import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMember;
+import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMemberStatus;
+import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceRole;
+import com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Component("projectMemberAuthorization")
@@ -15,29 +24,29 @@ public class ProjectMemberAuthorization {
 
     private final ProjectMemberRepository projectMemberRepository;
     private final ProjectRepository projectRepository;
+    private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final AccessPolicyService accessPolicyService;
 
     public ProjectMemberAuthorization(
             ProjectMemberRepository projectMemberRepository,
             ProjectRepository projectRepository
     ) {
-        this.projectMemberRepository = projectMemberRepository;
-        this.projectRepository = projectRepository;
+        this(projectMemberRepository, projectRepository, null, null);
     }
 
-    /**
-     * Determines whether the authenticated user can view
-     * members belonging to the specified project.
-     *
-     * <p>
-     * A project owner or any member of the project can view
-     * its project-member records.
-     * </p>
-     *
-     * @param projectId project identifier
-     * @param authentication current authentication
-     * @return {@code true} when the user is the project owner
-     *         or a member of the project
-     */
+    @Autowired
+    public ProjectMemberAuthorization(
+            ProjectMemberRepository projectMemberRepository,
+            ProjectRepository projectRepository,
+            @Autowired(required = false) WorkspaceMemberRepository workspaceMemberRepository,
+            @Autowired(required = false) AccessPolicyService accessPolicyService
+    ) {
+        this.projectMemberRepository = projectMemberRepository;
+        this.projectRepository = projectRepository;
+        this.workspaceMemberRepository = workspaceMemberRepository;
+        this.accessPolicyService = accessPolicyService;
+    }
+
     public boolean canViewProject(
             UUID projectId,
             Authentication authentication
@@ -46,31 +55,25 @@ public class ProjectMemberAuthorization {
             return false;
         }
 
+        if (SecurityUtil.isAdmin(authentication)) {
+            return true;
+        }
+
         String email = authentication.getName();
 
         return projectRepository.findById(projectId)
-                .map(Project::getOwner)
-                .map(owner -> owner.getEmail().equals(email))
-                .orElse(false)
-                ||
-                projectMemberRepository.existsByProjectIdAndUserEmail(
-                        projectId,
-                        email
-                );
+                .map(project -> {
+                    if (project.getOwner() != null && project.getOwner().getEmail().equalsIgnoreCase(email)) {
+                        return true;
+                    }
+                    if (projectMemberRepository.existsByProjectIdAndUserEmail(projectId, email)) {
+                        return true;
+                    }
+                    return isWorkspaceMemberOrOwner(project.getWorkspace(), email);
+                })
+                .orElse(false);
     }
 
-    /**
-     * Determines whether the authenticated user can manage
-     * members of a project.
-     *
-     * <p>
-     * Project owners and project managers can manage project members.
-     * </p>
-     *
-     * @param projectId project identifier
-     * @param authentication current authentication
-     * @return {@code true} when the user can manage project members
-     */
     public boolean canManageProject(
             UUID projectId,
             Authentication authentication
@@ -79,17 +82,27 @@ public class ProjectMemberAuthorization {
             return false;
         }
 
+        if (SecurityUtil.isAdmin(authentication)) {
+            return true;
+        }
+
         String email = authentication.getName();
 
-        boolean owner = projectRepository.findById(projectId)
-                .map(Project::getOwner)
-                .map(projectOwner ->
-                        projectOwner.getEmail().equals(email)
-                )
-                .orElse(false);
+        Optional<Project> projectOpt = projectRepository.findById(projectId);
+        if (projectOpt.isPresent()) {
+            Project project = projectOpt.get();
+            if (project.getOwner() != null && project.getOwner().getEmail().equalsIgnoreCase(email)) {
+                return true;
+            }
+            if (isWorkspaceAdminOrOwner(project.getWorkspace(), email)) {
+                return true;
+            }
+        }
 
-        if (owner) {
-            return true;
+        boolean allowManager = accessPolicyService == null
+                || accessPolicyService.getPolicy().projectManagerCanManageMembers();
+        if (!allowManager) {
+            return false;
         }
 
         return projectMemberRepository
@@ -100,19 +113,6 @@ public class ProjectMemberAuthorization {
                 );
     }
 
-    /**
-     * Determines whether the authenticated user can view
-     * a specific project-member record.
-     *
-     * <p>
-     * Access is granted when the authenticated user can view
-     * the project associated with the project-member record.
-     * </p>
-     *
-     * @param projectMemberId project-member identifier
-     * @param authentication current authentication
-     * @return {@code true} when the user can view the associated project
-     */
     public boolean canViewMember(
             UUID projectMemberId,
             Authentication authentication
@@ -132,20 +132,6 @@ public class ProjectMemberAuthorization {
                 .orElse(false);
     }
 
-    /**
-     * Determines whether the authenticated user can manage
-     * a specific project-member record.
-     *
-     * <p>
-     * The user must have project management permission for the
-     * project associated with the project-member record.
-     * </p>
-     *
-     * @param projectMemberId project-member identifier
-     * @param projectRole role being assigned
-     * @param authentication current authentication
-     * @return {@code true} when the user can manage the project member
-     */
     public boolean canManageProjectMember(
             UUID projectMemberId,
             ProjectRole projectRole,
@@ -166,19 +152,6 @@ public class ProjectMemberAuthorization {
                 .orElse(false);
     }
 
-    /**
-     * Determines whether the authenticated user can remove
-     * a specific project-member record.
-     *
-     * <p>
-     * The user must have project management permission for the
-     * project associated with the project-member record.
-     * </p>
-     *
-     * @param projectMemberId project-member identifier
-     * @param authentication current authentication
-     * @return {@code true} when the user can remove the project member
-     */
     public boolean canManageMember(
             UUID projectMemberId,
             Authentication authentication
@@ -198,17 +171,44 @@ public class ProjectMemberAuthorization {
                 .orElse(false);
     }
 
-    /**
-     * Determines whether the supplied authentication represents
-     * an authenticated user.
-     *
-     * @param authentication current authentication
-     * @return {@code true} when authentication exists and is authenticated
-     */
-    private boolean isAuthenticated(
-            Authentication authentication
-    ) {
-        return authentication != null
-                && authentication.isAuthenticated();
+    private boolean isWorkspaceMemberOrOwner(Workspace workspace, String email) {
+        if (workspace == null) {
+            return false;
+        }
+        if (workspace.getOwner() != null && workspace.getOwner().getEmail().equalsIgnoreCase(email)) {
+            return true;
+        }
+        if (workspaceMemberRepository != null) {
+            Optional<WorkspaceMember> wm = workspaceMemberRepository
+                    .findByWorkspaceIdAndUserEmail(workspace.getId(), email);
+            return wm.isPresent() && wm.get().getStatus() == WorkspaceMemberStatus.ACTIVE;
+        }
+        return false;
+    }
+
+    private boolean isWorkspaceAdminOrOwner(Workspace workspace, String email) {
+        if (workspace == null) {
+            return false;
+        }
+        boolean orgAdminAllowed = accessPolicyService == null
+                || accessPolicyService.getPolicy().orgAdminCanManageAllProjects();
+        if (!orgAdminAllowed) {
+            return false;
+        }
+        if (workspace.getOwner() != null && workspace.getOwner().getEmail().equalsIgnoreCase(email)) {
+            return true;
+        }
+        if (workspaceMemberRepository != null) {
+            Optional<WorkspaceMember> wm = workspaceMemberRepository
+                    .findByWorkspaceIdAndUserEmail(workspace.getId(), email);
+            return wm.isPresent()
+                    && wm.get().getStatus() == WorkspaceMemberStatus.ACTIVE
+                    && (wm.get().getRole() == WorkspaceRole.OWNER || wm.get().getRole() == WorkspaceRole.ADMIN);
+        }
+        return false;
+    }
+
+    private boolean isAuthenticated(Authentication authentication) {
+        return authentication != null && authentication.isAuthenticated();
     }
 }

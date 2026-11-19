@@ -35,9 +35,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.Santhosh1802.ProjectManagement.tasks.event.TaskCoAssigneesAddedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.tasks.repository.TaskSubtaskRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -49,6 +51,7 @@ public class TaskService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService;
+    private final TaskSubtaskRepository taskSubtaskRepository;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -57,7 +60,18 @@ public class TaskService {
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null);
+    }
+
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService
+    ) {
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null);
     }
 
     @Autowired
@@ -67,7 +81,8 @@ public class TaskService {
             ProjectMemberRepository projectMemberRepository,
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
-            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
+            @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository
     ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -75,87 +90,47 @@ public class TaskService {
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
         this.taskDependencyService = taskDependencyService;
+        this.taskSubtaskRepository = taskSubtaskRepository;
     }
 
 
-    /**
-     * Converts a Task entity's creator into a GetUserResponse.
-     *
-     * @param task task containing the creator
-     * @return creator information
-     */
-    private GetUserResponse getCreatedByResponse(Task task) {
-
-        User createdBy = task.getCreatedBy();
-
+    private GetUserResponse toUserResponse(User user) {
+        if (user == null) {
+            return null;
+        }
         return new GetUserResponse(
-                createdBy.getId(),
-                createdBy.getFirstName(),
-                createdBy.getLastName(),
-                createdBy.getEmail(),
-                createdBy.getUserRole(),
-                createdBy.getIsActive(),
-                createdBy.getEmailVerified(),
-                createdBy.getCreatedAt(),
-                createdBy.getUpdatedAt(),
-                createdBy.getLastLoginAt()
+                user.getId(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getEmail(),
+                user.getUserRole(),
+                user.getIsActive(),
+                user.getEmailVerified(),
+                user.getCreatedAt(),
+                user.getUpdatedAt(),
+                user.getLastLoginAt()
         );
     }
 
-
-    /**
-     * Converts a Task entity's assigned user into a GetUserResponse.
-     *
-     * @param task task containing the assigned user
-     * @return assigned user information
-     */
-    private GetUserResponse getAssignedToResponse(Task task) {
-
-        User assignedTo = task.getAssignedTo();
-
-        return new GetUserResponse(
-                assignedTo.getId(),
-                assignedTo.getFirstName(),
-                assignedTo.getLastName(),
-                assignedTo.getEmail(),
-                assignedTo.getUserRole(),
-                assignedTo.getIsActive(),
-                assignedTo.getEmailVerified(),
-                assignedTo.getCreatedAt(),
-                assignedTo.getUpdatedAt(),
-                assignedTo.getLastLoginAt()
-        );
+    private List<GetUserResponse> buildAssigneesResponse(Task task) {
+        Map<UUID, GetUserResponse> ordered = new LinkedHashMap<>();
+        if (task.getAssignedTo() != null) {
+            GetUserResponse primary = toUserResponse(task.getAssignedTo());
+            ordered.put(primary.getId(), primary);
+        }
+        try {
+            if (task.getAssignees() != null) {
+                for (User co : task.getAssignees()) {
+                    if (co != null && !ordered.containsKey(co.getId())) {
+                        ordered.put(co.getId(), toUserResponse(co));
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if assignees collection is uninitialized
+        }
+        return new ArrayList<>(ordered.values());
     }
-
-
-    /**
-     * Converts a Task entity's project into a GetProjectResponse.
-     *
-     * @param task task containing the project
-     * @return project information
-     */
-    private GetProjectResponse getProjectResponse(Task task) {
-
-        Project project = task.getProject();
-
-        return new GetProjectResponse(
-                project.getId(),
-                project.getName(),
-                project.getDescription(),
-                project.getProjectStatus(),
-                project.getStartDate(),
-                project.getDueDate(),
-                new ProjectOwnerResponse(
-                        project.getOwner().getId(),
-                        project.getOwner().getFirstName(),
-                        project.getOwner().getLastName(),
-                        project.getOwner().getEmail()
-                ),
-                project.getCreatedAt(),
-                project.getUpdatedAt()
-        );
-    }
-
 
     /**
      * Converts a Task entity into a GetTaskResponse.
@@ -164,10 +139,26 @@ public class TaskService {
      * @return task response
      */
     private GetTaskResponse returnGetTaskResponse(Task task) {
+        long subtaskCount = 0L;
+        long completedSubtaskCount = 0L;
+        if (taskSubtaskRepository != null && task.getId() != null) {
+            subtaskCount = taskSubtaskRepository.countByTaskId(task.getId());
+            if (subtaskCount > 0) {
+                completedSubtaskCount = taskSubtaskRepository.countByTaskIdAndCompletedTrue(task.getId());
+            }
+        }
+        return returnGetTaskResponse(task, subtaskCount, completedSubtaskCount);
+    }
 
+    private GetTaskResponse returnGetTaskResponse(
+            Task task,
+            long subtaskCount,
+            long completedSubtaskCount
+    ) {
         GetProjectResponse projectResponse = getProjectResponse(task);
-        GetUserResponse assignedToResponse = getAssignedToResponse(task);
-        GetUserResponse createdByResponse = getCreatedByResponse(task);
+        GetUserResponse assignedToResponse = toUserResponse(task.getAssignedTo());
+        GetUserResponse createdByResponse = toUserResponse(task.getCreatedBy());
+        List<GetUserResponse> assignees = buildAssigneesResponse(task);
 
         return new GetTaskResponse(
                 task.getId(),
@@ -180,7 +171,10 @@ public class TaskService {
                 assignedToResponse,
                 createdByResponse,
                 task.getCreatedAt(),
-                task.getUpdatedAt()
+                task.getUpdatedAt(),
+                assignees,
+                subtaskCount,
+                completedSubtaskCount
         );
     }
 
@@ -194,11 +188,30 @@ public class TaskService {
     private PageResponse<GetTaskResponse> createPageResponse(
             Page<Task> taskPage
     ) {
+        List<Task> content = taskPage.getContent();
+        Map<UUID, long[]> subtaskSummaryMap = new HashMap<>();
+
+        if (taskSubtaskRepository != null && !content.isEmpty()) {
+            List<UUID> taskIds = content.stream().map(Task::getId).filter(Objects::nonNull).toList();
+            if (!taskIds.isEmpty()) {
+                List<Object[]> rows = taskSubtaskRepository.summarizeByTaskIds(taskIds);
+                if (rows != null) {
+                    for (Object[] row : rows) {
+                        UUID tid = (UUID) row[0];
+                        long total = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+                        long completed = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+                        subtaskSummaryMap.put(tid, new long[]{total, completed});
+                    }
+                }
+            }
+        }
 
         return new PageResponse<>(
-                taskPage.getContent()
-                        .stream()
-                        .map(this::returnGetTaskResponse)
+                content.stream()
+                        .map(task -> {
+                            long[] counts = subtaskSummaryMap.getOrDefault(task.getId(), new long[]{0L, 0L});
+                            return returnGetTaskResponse(task, counts[0], counts[1]);
+                        })
                         .toList(),
                 taskPage.getNumber(),
                 taskPage.getSize(),
@@ -207,6 +220,28 @@ public class TaskService {
                 taskPage.isFirst(),
                 taskPage.isLast()
         );
+    }
+
+    private Set<User> resolveTaskAssignees(Project project, User primaryAssignee, List<UUID> requestedAssigneeIds) {
+        Set<User> resolved = new LinkedHashSet<>();
+        if (primaryAssignee != null) {
+            resolved.add(primaryAssignee);
+        }
+        if (requestedAssigneeIds != null) {
+            for (UUID uid : requestedAssigneeIds) {
+                if (uid == null) {
+                    continue;
+                }
+                if (primaryAssignee != null && primaryAssignee.getId().equals(uid)) {
+                    continue;
+                }
+                User coAssignee = userRepository.findById(uid)
+                        .orElseThrow(() -> new UserNotFoundException("User of id : " + uid + " not found"));
+                validateTaskAssignee(project, coAssignee);
+                resolved.add(coAssignee);
+            }
+        }
+        return resolved;
     }
 
 
@@ -311,6 +346,8 @@ public class TaskService {
         validateTaskAssignee(project, assignedTo);
         validateTaskDueDate(project, createTaskRequest.getDueDate());
 
+        Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, createTaskRequest.getAssigneeIds());
+
         Task task = new Task();
 
         task.setTitle(createTaskRequest.getTitle());
@@ -320,6 +357,7 @@ public class TaskService {
         task.setDueDate(createTaskRequest.getDueDate());
         task.setProject(project);
         task.setAssignedTo(assignedTo);
+        task.setAssignees(resolvedAssignees);
         task.setCreatedBy(createdBy);
 
         Task saved = taskRepository.save(task);
@@ -334,6 +372,20 @@ public class TaskService {
                     saved.getTaskStatus(),
                     saved.getTaskPriority()
             ));
+
+            List<UUID> coAssigneeIds = resolvedAssignees.stream()
+                    .map(User::getId)
+                    .filter(uid -> !uid.equals(assignedTo.getId()))
+                    .toList();
+            if (!coAssigneeIds.isEmpty()) {
+                eventPublisher.publishEvent(TaskCoAssigneesAddedEvent.of(
+                        saved.getId(),
+                        project.getId(),
+                        createdBy.getId(),
+                        saved.getTitle(),
+                        coAssigneeIds
+                ));
+            }
         }
 
         return returnGetTaskResponse(saved);
@@ -375,6 +427,8 @@ public class TaskService {
         validateTaskAssignee(project, assignedTo);
         validateTaskDueDate(project, createTaskRequest.getDueDate());
 
+        Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, createTaskRequest.getAssigneeIds());
+
         Task task = new Task();
         task.setTitle(createTaskRequest.getTitle());
         task.setDescription(createTaskRequest.getDescription());
@@ -383,6 +437,7 @@ public class TaskService {
         task.setDueDate(createTaskRequest.getDueDate());
         task.setProject(project);
         task.setAssignedTo(assignedTo);
+        task.setAssignees(resolvedAssignees);
         task.setCreatedBy(createdBy);
 
         Task saved = taskRepository.save(task);
@@ -397,6 +452,20 @@ public class TaskService {
                     saved.getTaskStatus(),
                     saved.getTaskPriority()
             ));
+
+            List<UUID> coAssigneeIds = resolvedAssignees.stream()
+                    .map(User::getId)
+                    .filter(uid -> !uid.equals(assignedTo.getId()))
+                    .toList();
+            if (!coAssigneeIds.isEmpty()) {
+                eventPublisher.publishEvent(TaskCoAssigneesAddedEvent.of(
+                        saved.getId(),
+                        project.getId(),
+                        createdBy.getId(),
+                        saved.getTitle(),
+                        coAssigneeIds
+                ));
+            }
         }
 
         return returnGetTaskResponse(saved);
@@ -492,8 +561,7 @@ public class TaskService {
                 );
 
         String email = authentication.getName();
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
         boolean isOwner = project.getOwner() != null
                 && email.equalsIgnoreCase(project.getOwner().getEmail());
         boolean isManager = projectMemberRepository
@@ -512,11 +580,18 @@ public class TaskService {
         } else {
             User currentUser = userRepository.findByEmail(email)
                     .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
-            tasks = taskRepository.findByProjectAndAssignedTo(
+            Page<Task> anyAssigned = taskRepository.findByProjectAndAnyAssignee(
                     project,
                     currentUser,
                     PageRequest.of(page, size)
             );
+            tasks = anyAssigned != null
+                    ? anyAssigned
+                    : taskRepository.findByProjectAndAssignedTo(
+                            project,
+                            currentUser,
+                            PageRequest.of(page, size)
+                    );
         }
 
         return createPageResponse(tasks);
@@ -588,10 +663,16 @@ public class TaskService {
                         )
                 );
 
-        Page<Task> tasks = taskRepository.findByAssignedTo(
+        Page<Task> anyAssigned = taskRepository.findByAnyAssignee(
                 user,
                 PageRequest.of(page, size)
         );
+        Page<Task> tasks = anyAssigned != null
+                ? anyAssigned
+                : taskRepository.findByAssignedTo(
+                        user,
+                        PageRequest.of(page, size)
+                );
 
         return createPageResponse(tasks);
     }
@@ -705,6 +786,27 @@ public class TaskService {
         validateTaskAssignee(project, assignedTo);
         validateTaskDueDate(project, updateTaskDetailsRequest.getDueDate());
 
+        Set<UUID> previousAssigneeIds = new HashSet<>();
+        if (task.getAssignedTo() != null) {
+            previousAssigneeIds.add(task.getAssignedTo().getId());
+        }
+        try {
+            if (task.getAssignees() != null) {
+                for (User existingCo : task.getAssignees()) {
+                    if (existingCo != null) {
+                        previousAssigneeIds.add(existingCo.getId());
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if assignees collection is uninitialized
+        }
+
+        List<UUID> effectiveAssigneeIds = updateTaskDetailsRequest.getAssigneeIds() != null
+                ? updateTaskDetailsRequest.getAssigneeIds()
+                : new ArrayList<>(previousAssigneeIds);
+        Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, effectiveAssigneeIds);
+
         task.setTitle(updateTaskDetailsRequest.getTitle());
         task.setDescription(updateTaskDetailsRequest.getDescription());
         task.setTaskStatus(updateTaskDetailsRequest.getTaskStatus());
@@ -712,6 +814,7 @@ public class TaskService {
         task.setDueDate(updateTaskDetailsRequest.getDueDate());
         task.setProject(project);
         task.setAssignedTo(assignedTo);
+        task.setAssignees(resolvedAssignees);
         task.setCreatedBy(createdBy);
 
         taskRepository.save(task);
@@ -727,6 +830,25 @@ public class TaskService {
                     assignedTo.getId(),
                     task.getDueDate()
             ));
+
+            List<UUID> newlyAddedCoAssignees = resolvedAssignees.stream()
+                    .map(User::getId)
+                    .filter(uid -> !uid.equals(assignedTo.getId()) && !previousAssigneeIds.contains(uid))
+                    .toList();
+            if (!newlyAddedCoAssignees.isEmpty()) {
+                UUID actorId = createdBy.getId();
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+                    actorId = userRepository.findByEmail(auth.getName()).map(User::getId).orElse(actorId);
+                }
+                eventPublisher.publishEvent(TaskCoAssigneesAddedEvent.of(
+                        task.getId(),
+                        project.getId(),
+                        actorId,
+                        task.getTitle(),
+                        newlyAddedCoAssignees
+                ));
+            }
         }
 
         return returnGetTaskResponse(task);
@@ -838,11 +960,18 @@ public class TaskService {
             com.Santhosh1802.ProjectManagement.dto.request.task.TaskSearchRequest request,
             Authentication authentication
     ) {
+        return searchTasks(request, authentication, null);
+    }
+
+    public PageResponse<GetTaskResponse> searchTasks(
+            com.Santhosh1802.ProjectManagement.dto.request.task.TaskSearchRequest request,
+            Authentication authentication,
+            UUID workspaceId
+    ) {
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
 
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
 
         // Determine accessible project IDs
         Set<UUID> accessibleProjectIds = new HashSet<>();
@@ -888,6 +1017,11 @@ public class TaskService {
                 predicates.add(root.get("project").get("id").in(accessibleProjectIds));
             }
 
+            // Workspace tenant scoping
+            if (workspaceId != null) {
+                predicates.add(cb.equal(root.get("project").get("workspace").get("id"), workspaceId));
+            }
+
             // Keyword filter
             if (request.getKeyword() != null && !request.getKeyword().isBlank()) {
                 String kw = "%" + request.getKeyword().trim().toLowerCase() + "%";
@@ -911,11 +1045,22 @@ public class TaskService {
                 predicates.add(root.get("project").get("id").in(request.getProjectIds()));
             }
 
-            // Assignee filter
+            // Assignee filter (matches primary assignee or co-assignees)
             if (Boolean.TRUE.equals(request.getUnassigned())) {
                 predicates.add(cb.isNull(root.get("assignedTo")));
             } else if (request.getAssignedToId() != null) {
-                predicates.add(cb.equal(root.get("assignedTo").get("id"), request.getAssignedToId()));
+                jakarta.persistence.criteria.Subquery<UUID> coAssigneeSubquery = query.subquery(UUID.class);
+                jakarta.persistence.criteria.Root<Task> subRoot = coAssigneeSubquery.from(Task.class);
+                jakarta.persistence.criteria.Join<Task, User> subJoin = subRoot.join("assignees");
+                coAssigneeSubquery.select(subRoot.get("id"))
+                        .where(
+                                cb.equal(subRoot.get("id"), root.get("id")),
+                                cb.equal(subJoin.get("id"), request.getAssignedToId())
+                        );
+                predicates.add(cb.or(
+                        cb.equal(root.get("assignedTo").get("id"), request.getAssignedToId()),
+                        cb.exists(coAssigneeSubquery)
+                ));
             }
 
             // Creator filter
@@ -955,4 +1100,4 @@ public class TaskService {
         Page<Task> taskPage = taskRepository.findAll(spec, pageable);
         return createPageResponse(taskPage);
     }
-}
+}

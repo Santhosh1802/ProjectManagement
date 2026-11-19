@@ -84,12 +84,14 @@ public class SecurityConfig {
 
                         // Public endpoints, OAuth flows, and WebSocket handshake
                         .requestMatchers(
+                                "/api/health",
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/csrf",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
                                 "/api/auth/verify-email",
+                                "/api/auth/verify-otp",
                                 "/api/auth/resend-verification",
                                 "/oauth2/**",
                                 "/login/oauth2/**",

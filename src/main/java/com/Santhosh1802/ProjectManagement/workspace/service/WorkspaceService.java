@@ -10,6 +10,8 @@ import com.Santhosh1802.ProjectManagement.workspace.dto.*;
 import com.Santhosh1802.ProjectManagement.workspace.entity.*;
 import com.Santhosh1802.ProjectManagement.workspace.exception.DuplicateMembershipException;
 import com.Santhosh1802.ProjectManagement.workspace.exception.WorkspaceNotFoundException;
+import com.Santhosh1802.ProjectManagement.workspace.entity.PlanTier;
+import com.Santhosh1802.ProjectManagement.workspace.exception.QuotaExceededException;
 import com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceInvitationRepository;
 import com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceMemberRepository;
 import com.Santhosh1802.ProjectManagement.workspace.repository.WorkspaceRepository;
@@ -37,6 +39,7 @@ public class WorkspaceService {
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final String frontendUrl;
+    private final com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService;
 
     public WorkspaceService(
             WorkspaceRepository workspaceRepository,
@@ -44,7 +47,20 @@ public class WorkspaceService {
             WorkspaceInvitationRepository workspaceInvitationRepository,
             UserRepository userRepository,
             EmailService emailService,
-            @Value("${app.frontend.url:http://localhost:4321}") String frontendUrl
+            String frontendUrl
+    ) {
+        this(workspaceRepository, workspaceMemberRepository, workspaceInvitationRepository, userRepository, emailService, frontendUrl, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public WorkspaceService(
+            WorkspaceRepository workspaceRepository,
+            WorkspaceMemberRepository workspaceMemberRepository,
+            WorkspaceInvitationRepository workspaceInvitationRepository,
+            UserRepository userRepository,
+            EmailService emailService,
+            @Value("${app.frontend.url:http://localhost:4321}") String frontendUrl,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.Santhosh1802.ProjectManagement.superadmin.service.AccessPolicyService accessPolicyService
     ) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
@@ -52,6 +68,7 @@ public class WorkspaceService {
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+        this.accessPolicyService = accessPolicyService;
     }
 
     private User getAuthenticatedUser(Authentication authentication) {
@@ -183,6 +200,8 @@ public class WorkspaceService {
         if (workspace.getWorkspaceType() == WorkspaceType.PERSONAL) {
             throw new IllegalArgumentException("Cannot invite members to a personal workspace");
         }
+
+        assertMemberQuotaAvailable(workspace);
 
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
@@ -381,9 +400,44 @@ public class WorkspaceService {
             if (!canUserAccessWorkspace(workspace, user.getId())) {
                 throw new AccessDeniedException("Access denied to requested workspace");
             }
+            if (workspace.getStatus() != WorkspaceStatus.ACTIVE) {
+                throw new AccessDeniedException("Workspace is currently " + workspace.getStatus().name().toLowerCase());
+            }
             return workspace;
         }
         return provisionPersonalWorkspace(user);
+    }
+
+    public void assertProjectQuotaAvailable(Workspace workspace) {
+        if (workspace == null) {
+            return;
+        }
+        PlanTier plan = workspace.getPlanTier() != null ? workspace.getPlanTier() : PlanTier.FREE;
+        int maxProjects = accessPolicyService != null ? accessPolicyService.getMaxProjectsForPlan(plan) : plan.getMaxProjects();
+        if (maxProjects > 0) {
+            long currentProjects = workspaceRepository.countProjectsByWorkspaceId(workspace.getId());
+            if (currentProjects >= maxProjects) {
+                throw new QuotaExceededException(
+                        "Workspace has reached the " + plan.name() + " plan limit of " + maxProjects + " projects. Upgrade plan to create more."
+                );
+            }
+        }
+    }
+
+    public void assertMemberQuotaAvailable(Workspace workspace) {
+        if (workspace == null) {
+            return;
+        }
+        PlanTier plan = workspace.getPlanTier() != null ? workspace.getPlanTier() : PlanTier.FREE;
+        int maxMembers = accessPolicyService != null ? accessPolicyService.getMaxMembersForPlan(plan) : plan.getMaxMembers();
+        if (maxMembers > 0) {
+            long currentMembers = workspaceMemberRepository.countByWorkspaceId(workspace.getId());
+            if (currentMembers >= maxMembers) {
+                throw new QuotaExceededException(
+                        "Workspace has reached the " + plan.name() + " plan limit of " + maxMembers + " members. Upgrade plan to invite more."
+                );
+            }
+        }
     }
 
     private boolean canUserAccessWorkspace(Workspace workspace, UUID userId) {
@@ -433,6 +487,10 @@ public class WorkspaceService {
             ownerName = workspace.getOwner().getEmail();
         }
 
+        PlanTier plan = workspace.getPlanTier() != null ? workspace.getPlanTier() : PlanTier.FREE;
+        int maxProjects = accessPolicyService != null ? accessPolicyService.getMaxProjectsForPlan(plan) : plan.getMaxProjects();
+        int maxMembers = accessPolicyService != null ? accessPolicyService.getMaxMembersForPlan(plan) : plan.getMaxMembers();
+        int maxWorkflowRules = accessPolicyService != null ? accessPolicyService.getMaxWorkflowRulesForPlan(plan) : plan.getMaxWorkflowRules();
         return WorkspaceResponse.builder()
                 .id(workspace.getId())
                 .name(workspace.getName())
@@ -440,6 +498,10 @@ public class WorkspaceService {
                 .ownerId(workspace.getOwner().getId())
                 .ownerName(ownerName.trim())
                 .status(workspace.getStatus())
+                .planTier(plan)
+                .maxProjects(maxProjects)
+                .maxMembers(maxMembers)
+                .maxWorkflowRules(maxWorkflowRules)
                 .currentUserRole(currentRole)
                 .memberCount(memberCount > 0 ? memberCount : 1)
                 .projectCount(projectCount)

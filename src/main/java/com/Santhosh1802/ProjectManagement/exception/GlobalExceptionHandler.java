@@ -350,6 +350,23 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
+    @ExceptionHandler(com.Santhosh1802.ProjectManagement.workspace.exception.QuotaExceededException.class)
+    public ResponseEntity<ErrorResponse> handleQuotaExceededException(
+            com.Santhosh1802.ProjectManagement.workspace.exception.QuotaExceededException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.PAYMENT_REQUIRED.value(),
+                "Quota Exceeded",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(HttpStatus.PAYMENT_REQUIRED)
+                .body(error);
+    }
+
     @ExceptionHandler(com.Santhosh1802.ProjectManagement.workspace.exception.WorkspaceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleWorkspaceNotFoundException(
             com.Santhosh1802.ProjectManagement.workspace.exception.WorkspaceNotFoundException ex,

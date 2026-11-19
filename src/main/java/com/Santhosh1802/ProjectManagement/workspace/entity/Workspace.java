@@ -44,6 +44,15 @@ public class Workspace {
     @Builder.Default
     private WorkspaceStatus status = WorkspaceStatus.ACTIVE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "plan_tier", length = 30, columnDefinition = "varchar(30) default 'FREE'")
+    @Builder.Default
+    private PlanTier planTier = PlanTier.FREE;
+
+    public PlanTier getPlanTier() {
+        return planTier != null ? planTier : PlanTier.FREE;
+    }
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

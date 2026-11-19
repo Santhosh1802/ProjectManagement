@@ -71,8 +71,7 @@ public class SavedViewService {
     @Transactional(readOnly = true)
     public List<SavedViewResponse> getSavedViews(ViewTarget target, Authentication authentication) {
         User user = getAuthenticatedUser(authentication);
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
 
         Set<UUID> accessibleProjects = getAccessibleProjectIds(user, isAdmin);
         Collection<UUID> queryProjects = accessibleProjects.isEmpty() ? List.of(UUID.randomUUID()) : accessibleProjects;
@@ -98,8 +97,7 @@ public class SavedViewService {
             project = projectRepository.findById(request.getProjectId())
                     .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + request.getProjectId()));
             
-            boolean isAdmin = authentication.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
             boolean isOwner = project.getOwner() != null && project.getOwner().getId().equals(user.getId());
             boolean isMember = projectMemberRepository.existsByProjectIdAndUserId(project.getId(), user.getId());
 
@@ -140,8 +138,7 @@ public class SavedViewService {
         SavedView view = savedViewRepository.findById(viewId)
                 .orElseThrow(() -> new IllegalArgumentException("Saved view not found: " + viewId));
 
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
 
         if (!isAdmin && !view.getOwner().getId().equals(user.getId())) {
             throw new AccessDeniedException("You can only modify your own saved views");
@@ -187,8 +184,7 @@ public class SavedViewService {
         SavedView view = savedViewRepository.findById(viewId)
                 .orElseThrow(() -> new IllegalArgumentException("Saved view not found: " + viewId));
 
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
 
         if (!isAdmin && !view.getOwner().getId().equals(user.getId())) {
             throw new AccessDeniedException("You can only delete your own saved views");

@@ -76,7 +76,9 @@ public class UserService {
                 user.getEmailVerified(),
                 user.getCreatedAt(),
                 user.getUpdatedAt(),
-                user.getLastLoginAt()
+                user.getLastLoginAt(),
+                user.getAvatarUrl(),
+                Boolean.TRUE.equals(user.getMfaEnabled())
         );
     }
 
@@ -321,7 +323,7 @@ public class UserService {
      * @return {@link PageResponse} containing the paginated user results
      * @throws org.springframework.security.access.AccessDeniedException if the authenticated user does not have the {@code ADMIN} role
      */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @accessPolicyService.canSearchUserDirectory(authentication)")
     public PageResponse<GetUserResponse> getUsersBySearch(
             GetUserBySearchRequest request
     ) {
@@ -390,6 +392,10 @@ public class UserService {
             user.setEmailVerified(false);
         }
         user.setEmail(updateUserProfileRequest.getEmail());
+        if (updateUserProfileRequest.getAvatarUrl() != null) {
+            String trimmedAvatar = updateUserProfileRequest.getAvatarUrl().trim();
+            user.setAvatarUrl(trimmedAvatar.isEmpty() ? null : trimmedAvatar);
+        }
         User savedUser = userRepository.save(user);
         return returnGetUserResponse(savedUser);
     }

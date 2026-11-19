@@ -33,6 +33,15 @@ public class User {
     private Boolean isActive = true;
     private Boolean emailVerified = false;
 
+    @Column(name = "avatar_url", columnDefinition = "TEXT")
+    private String avatarUrl;
+
+    @Column(name = "mfa_enabled", columnDefinition = "boolean default false")
+    private Boolean mfaEnabled = false;
+
+    @Column(name = "mfa_secret", length = 128)
+    private String mfaSecret;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

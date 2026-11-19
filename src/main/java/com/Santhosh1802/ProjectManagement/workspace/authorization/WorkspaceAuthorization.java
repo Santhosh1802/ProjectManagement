@@ -38,6 +38,9 @@ public class WorkspaceAuthorization {
         if (!isAuthenticated(authentication)) {
             return false;
         }
+        if (com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication)) {
+            return true;
+        }
 
         return workspaceRepository.findById(workspaceId)
                 .map(workspace -> {
@@ -54,6 +57,9 @@ public class WorkspaceAuthorization {
     public boolean isAdminOrOwner(UUID workspaceId, Authentication authentication) {
         if (!isAuthenticated(authentication)) {
             return false;
+        }
+        if (com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication)) {
+            return true;
         }
 
         return workspaceRepository.findById(workspaceId)
@@ -72,6 +78,9 @@ public class WorkspaceAuthorization {
     public boolean isOwner(UUID workspaceId, Authentication authentication) {
         if (!isAuthenticated(authentication)) {
             return false;
+        }
+        if (com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication)) {
+            return true;
         }
 
         return workspaceRepository.findById(workspaceId)
