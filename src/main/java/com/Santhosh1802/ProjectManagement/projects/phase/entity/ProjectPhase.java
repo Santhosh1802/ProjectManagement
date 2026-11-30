@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.projects.phase.entity;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

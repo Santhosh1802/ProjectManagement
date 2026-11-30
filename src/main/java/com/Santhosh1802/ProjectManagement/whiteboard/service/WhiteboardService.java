@@ -1,14 +1,14 @@
 package com.Santhosh1802.ProjectManagement.whiteboard.service;
 
-import com.Santhosh1802.ProjectManagement.authorization.ProjectMemberAuthorization;
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.exception.project.ProjectNotFoundException;
-import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
-import com.Santhosh1802.ProjectManagement.realtime.service.RealtimePushService;
-import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
-import com.Santhosh1802.ProjectManagement.util.SecurityUtil;
+import com.Santhosh1802.ProjectManagement.projects.authorization.ProjectMemberAuthorization;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.exception.ProjectNotFoundException;
+import com.Santhosh1802.ProjectManagement.users.exception.UserNotFoundException;
+import com.Santhosh1802.ProjectManagement.platform.realtime.service.RealtimePushService;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil;
 import com.Santhosh1802.ProjectManagement.whiteboard.dto.WhiteboardDtos.CreateWhiteboardRequest;
 import com.Santhosh1802.ProjectManagement.whiteboard.dto.WhiteboardDtos.UpdateWhiteboardRequest;
 import com.Santhosh1802.ProjectManagement.whiteboard.dto.WhiteboardDtos.WhiteboardResponse;

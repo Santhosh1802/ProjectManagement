@@ -3,7 +3,7 @@ package com.Santhosh1802.ProjectManagement.attachment.controller;
 import com.Santhosh1802.ProjectManagement.attachment.dto.ProjectFileDtos.ProjectFileResponse;
 import com.Santhosh1802.ProjectManagement.attachment.dto.ProjectFileDtos.ProjectStorageSummaryResponse;
 import com.Santhosh1802.ProjectManagement.attachment.service.ProjectFileService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;

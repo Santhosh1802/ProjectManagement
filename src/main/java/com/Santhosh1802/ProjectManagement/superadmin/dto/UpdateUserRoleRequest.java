@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.superadmin.dto;
 
-import com.Santhosh1802.ProjectManagement.util.UserRole;
+import com.Santhosh1802.ProjectManagement.users.entity.UserRole;
 import jakarta.validation.constraints.NotNull;
 
 public record UpdateUserRoleRequest(

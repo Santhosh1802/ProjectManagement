@@ -5,7 +5,7 @@ import com.Santhosh1802.ProjectManagement.tasks.dto.request.ReorderSubtasksReque
 import com.Santhosh1802.ProjectManagement.tasks.dto.request.UpdateSubtaskRequest;
 import com.Santhosh1802.ProjectManagement.tasks.dto.response.SubtaskResponse;
 import com.Santhosh1802.ProjectManagement.tasks.service.TaskSubtaskService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

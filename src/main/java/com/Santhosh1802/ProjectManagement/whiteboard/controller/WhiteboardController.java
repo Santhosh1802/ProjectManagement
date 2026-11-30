@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.whiteboard.controller;
 
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import com.Santhosh1802.ProjectManagement.whiteboard.dto.WhiteboardDtos.CreateWhiteboardRequest;
 import com.Santhosh1802.ProjectManagement.whiteboard.dto.WhiteboardDtos.UpdateWhiteboardRequest;
 import com.Santhosh1802.ProjectManagement.whiteboard.dto.WhiteboardDtos.WhiteboardResponse;

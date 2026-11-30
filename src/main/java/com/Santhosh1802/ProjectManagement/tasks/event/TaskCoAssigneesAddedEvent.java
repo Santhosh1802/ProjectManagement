@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.tasks.event;
 
-import com.Santhosh1802.ProjectManagement.shared.event.DomainEvent;
+import com.Santhosh1802.ProjectManagement.platform.event.DomainEvent;
 
 import java.time.Instant;
 import java.util.List;

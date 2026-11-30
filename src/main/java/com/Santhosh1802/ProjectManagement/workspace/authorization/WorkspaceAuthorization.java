@@ -1,7 +1,7 @@
 package com.Santhosh1802.ProjectManagement.workspace.authorization;
 
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMember;
 import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceMemberStatus;
 import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceRole;
@@ -38,7 +38,7 @@ public class WorkspaceAuthorization {
         if (!isAuthenticated(authentication)) {
             return false;
         }
-        if (com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication)) {
+        if (com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication)) {
             return true;
         }
 
@@ -58,7 +58,7 @@ public class WorkspaceAuthorization {
         if (!isAuthenticated(authentication)) {
             return false;
         }
-        if (com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication)) {
+        if (com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication)) {
             return true;
         }
 
@@ -79,7 +79,7 @@ public class WorkspaceAuthorization {
         if (!isAuthenticated(authentication)) {
             return false;
         }
-        if (com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication)) {
+        if (com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication)) {
             return true;
         }
 

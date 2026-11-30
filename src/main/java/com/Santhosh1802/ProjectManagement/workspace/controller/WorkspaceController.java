@@ -1,7 +1,15 @@
 package com.Santhosh1802.ProjectManagement.workspace.controller;
 
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
-import com.Santhosh1802.ProjectManagement.workspace.dto.*;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
+import com.Santhosh1802.ProjectManagement.workspace.dto.AcceptInvitationRequest;
+import com.Santhosh1802.ProjectManagement.workspace.dto.CreateOrganizationRequest;
+import com.Santhosh1802.ProjectManagement.workspace.dto.InviteMemberRequest;
+import com.Santhosh1802.ProjectManagement.workspace.dto.TransferOwnershipRequest;
+import com.Santhosh1802.ProjectManagement.workspace.dto.UpdateMemberRoleRequest;
+import com.Santhosh1802.ProjectManagement.workspace.dto.UpdateWorkspaceRequest;
+import com.Santhosh1802.ProjectManagement.workspace.dto.WorkspaceInvitationResponse;
+import com.Santhosh1802.ProjectManagement.workspace.dto.WorkspaceMemberResponse;
+import com.Santhosh1802.ProjectManagement.workspace.dto.WorkspaceResponse;
 import com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

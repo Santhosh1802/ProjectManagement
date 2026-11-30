@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.comment.authorization;
 
-import com.Santhosh1802.ProjectManagement.authorization.TaskAuthorization;
+import com.Santhosh1802.ProjectManagement.tasks.authorization.TaskAuthorization;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 

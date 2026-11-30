@@ -1,7 +1,7 @@
 package com.Santhosh1802.ProjectManagement.superadmin.controller;
 
 import com.Santhosh1802.ProjectManagement.audit.dto.response.ActivityLogResponse;
-import com.Santhosh1802.ProjectManagement.kafka.KafkaPipelineStatusService;
+import com.Santhosh1802.ProjectManagement.platform.kafka.KafkaPipelineStatusService;
 import com.Santhosh1802.ProjectManagement.superadmin.dto.PlatformOverviewResponse;
 import com.Santhosh1802.ProjectManagement.superadmin.dto.SuperAdminUserResponse;
 import com.Santhosh1802.ProjectManagement.superadmin.dto.SuperAdminWorkspaceResponse;
@@ -10,9 +10,9 @@ import com.Santhosh1802.ProjectManagement.superadmin.dto.UpdateUserRoleRequest;
 import com.Santhosh1802.ProjectManagement.superadmin.dto.UpdateWorkspaceStatusRequest;
 import com.Santhosh1802.ProjectManagement.superadmin.dto.UpdateWorkspacePlanRequest;
 import com.Santhosh1802.ProjectManagement.superadmin.service.SuperAdminService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
-import com.Santhosh1802.ProjectManagement.util.PageResponse;
-import com.Santhosh1802.ProjectManagement.util.UserRole;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.PageResponse;
+import com.Santhosh1802.ProjectManagement.users.entity.UserRole;
 import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceStatus;
 import com.Santhosh1802.ProjectManagement.workspace.entity.WorkspaceType;
 import jakarta.validation.Valid;

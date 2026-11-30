@@ -1,7 +1,11 @@
 package com.Santhosh1802.ProjectManagement.workflow.column.controller;
 
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
-import com.Santhosh1802.ProjectManagement.workflow.column.dto.*;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.ApplyWorkflowTemplateRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.CreateWorkflowColumnRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.ReorderWorkflowColumnsRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.UpdateWorkflowColumnRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.WorkflowColumnResponse;
 import com.Santhosh1802.ProjectManagement.workflow.column.service.ProjectWorkflowColumnService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

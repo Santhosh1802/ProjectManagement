@@ -1,7 +1,10 @@
 package com.Santhosh1802.ProjectManagement.workflow.controller;
 
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
-import com.Santhosh1802.ProjectManagement.workflow.dto.*;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
+import com.Santhosh1802.ProjectManagement.workflow.dto.CreateWorkflowRuleRequest;
+import com.Santhosh1802.ProjectManagement.workflow.dto.UpdateWorkflowRuleRequest;
+import com.Santhosh1802.ProjectManagement.workflow.dto.WorkflowExecutionLogResponse;
+import com.Santhosh1802.ProjectManagement.workflow.dto.WorkflowRuleResponse;
 import com.Santhosh1802.ProjectManagement.workflow.service.WorkflowRuleService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

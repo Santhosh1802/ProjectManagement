@@ -1,7 +1,7 @@
 package com.Santhosh1802.ProjectManagement.projects.event;
 
-import com.Santhosh1802.ProjectManagement.shared.event.DomainEvent;
-import com.Santhosh1802.ProjectManagement.util.ProjectRole;
+import com.Santhosh1802.ProjectManagement.platform.event.DomainEvent;
+import com.Santhosh1802.ProjectManagement.projects.entity.ProjectRole;
 import java.time.Instant;
 import java.util.UUID;
 

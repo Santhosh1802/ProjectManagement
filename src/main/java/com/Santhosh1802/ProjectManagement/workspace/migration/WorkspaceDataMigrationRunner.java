@@ -1,9 +1,9 @@
 package com.Santhosh1802.ProjectManagement.workspace.migration;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.workspace.entity.Workspace;
 import com.Santhosh1802.ProjectManagement.workspace.service.WorkspaceService;
 import org.slf4j.Logger;

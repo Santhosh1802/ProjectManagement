@@ -1,8 +1,8 @@
 package com.Santhosh1802.ProjectManagement.tasks.dto.response;
 
 import com.Santhosh1802.ProjectManagement.tasks.entity.DependencyType;
-import com.Santhosh1802.ProjectManagement.util.TaskPriority;
-import com.Santhosh1802.ProjectManagement.util.TaskStatus;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskPriority;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
 import lombok.*;
 
 import java.time.Instant;

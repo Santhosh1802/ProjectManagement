@@ -1,13 +1,13 @@
 package com.Santhosh1802.ProjectManagement.savedview.service;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.ProjectMember;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.exception.project.ProjectNotFoundException;
-import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
-import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
-import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.projects.entity.ProjectMember;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.exception.ProjectNotFoundException;
+import com.Santhosh1802.ProjectManagement.users.exception.UserNotFoundException;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectMemberRepository;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.savedview.dto.CreateSavedViewRequest;
 import com.Santhosh1802.ProjectManagement.savedview.dto.SavedViewResponse;
 import com.Santhosh1802.ProjectManagement.savedview.dto.UpdateSavedViewRequest;
@@ -71,7 +71,7 @@ public class SavedViewService {
     @Transactional(readOnly = true)
     public List<SavedViewResponse> getSavedViews(ViewTarget target, Authentication authentication) {
         User user = getAuthenticatedUser(authentication);
-        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication);
 
         Set<UUID> accessibleProjects = getAccessibleProjectIds(user, isAdmin);
         Collection<UUID> queryProjects = accessibleProjects.isEmpty() ? List.of(UUID.randomUUID()) : accessibleProjects;
@@ -97,7 +97,7 @@ public class SavedViewService {
             project = projectRepository.findById(request.getProjectId())
                     .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + request.getProjectId()));
             
-            boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
+            boolean isAdmin = com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication);
             boolean isOwner = project.getOwner() != null && project.getOwner().getId().equals(user.getId());
             boolean isMember = projectMemberRepository.existsByProjectIdAndUserId(project.getId(), user.getId());
 
@@ -138,7 +138,7 @@ public class SavedViewService {
         SavedView view = savedViewRepository.findById(viewId)
                 .orElseThrow(() -> new IllegalArgumentException("Saved view not found: " + viewId));
 
-        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication);
 
         if (!isAdmin && !view.getOwner().getId().equals(user.getId())) {
             throw new AccessDeniedException("You can only modify your own saved views");
@@ -184,7 +184,7 @@ public class SavedViewService {
         SavedView view = savedViewRepository.findById(viewId)
                 .orElseThrow(() -> new IllegalArgumentException("Saved view not found: " + viewId));
 
-        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication);
 
         if (!isAdmin && !view.getOwner().getId().equals(user.getId())) {
             throw new AccessDeniedException("You can only delete your own saved views");

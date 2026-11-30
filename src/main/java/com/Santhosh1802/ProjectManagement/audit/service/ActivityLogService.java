@@ -4,10 +4,10 @@ import com.Santhosh1802.ProjectManagement.audit.dto.response.ActivityLogResponse
 import com.Santhosh1802.ProjectManagement.audit.entity.ActivityLog;
 import com.Santhosh1802.ProjectManagement.audit.repository.ActivityLogRepository;
 import com.Santhosh1802.ProjectManagement.comment.event.TaskCommentCreatedEvent;
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import com.Santhosh1802.ProjectManagement.projects.event.ProjectCreatedEvent;
 import com.Santhosh1802.ProjectManagement.projects.event.ProjectMemberAddedEvent;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;

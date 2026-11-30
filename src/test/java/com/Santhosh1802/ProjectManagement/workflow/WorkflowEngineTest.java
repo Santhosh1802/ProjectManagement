@@ -1,16 +1,16 @@
 package com.Santhosh1802.ProjectManagement.workflow;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.Task;
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.tasks.entity.Task;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import com.Santhosh1802.ProjectManagement.notification.repository.NotificationRepository;
-import com.Santhosh1802.ProjectManagement.realtime.service.RealtimePushService;
-import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
-import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.platform.realtime.service.RealtimePushService;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectMemberRepository;
+import com.Santhosh1802.ProjectManagement.tasks.repository.TaskRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService;
-import com.Santhosh1802.ProjectManagement.util.TaskPriority;
-import com.Santhosh1802.ProjectManagement.util.TaskStatus;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskPriority;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
 import com.Santhosh1802.ProjectManagement.workflow.entity.ExecutionStatus;
 import com.Santhosh1802.ProjectManagement.workflow.entity.RuleTriggerType;
 import com.Santhosh1802.ProjectManagement.workflow.entity.WorkflowExecutionLog;

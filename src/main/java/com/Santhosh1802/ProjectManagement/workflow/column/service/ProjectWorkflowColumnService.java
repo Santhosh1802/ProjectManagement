@@ -1,13 +1,17 @@
 package com.Santhosh1802.ProjectManagement.workflow.column.service;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.exception.project.ProjectNotFoundException;
-import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
-import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
-import com.Santhosh1802.ProjectManagement.util.TaskStatus;
-import com.Santhosh1802.ProjectManagement.workflow.column.dto.*;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.exception.ProjectNotFoundException;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.tasks.repository.TaskRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.ApplyWorkflowTemplateRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.CreateWorkflowColumnRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.ReorderWorkflowColumnsRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.UpdateWorkflowColumnRequest;
+import com.Santhosh1802.ProjectManagement.workflow.column.dto.WorkflowColumnResponse;
 import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
 import com.Santhosh1802.ProjectManagement.workflow.column.entity.WorkflowTemplateType;
 import com.Santhosh1802.ProjectManagement.workflow.column.repository.ProjectWorkflowColumnRepository;

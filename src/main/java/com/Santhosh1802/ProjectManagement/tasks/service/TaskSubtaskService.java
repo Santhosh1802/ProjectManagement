@@ -1,14 +1,14 @@
 package com.Santhosh1802.ProjectManagement.tasks.service;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.Task;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.exception.task.InvalidTaskAssignmentException;
-import com.Santhosh1802.ProjectManagement.exception.task.TaskNotFoundException;
-import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
-import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
-import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.tasks.entity.Task;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.tasks.exception.InvalidTaskAssignmentException;
+import com.Santhosh1802.ProjectManagement.tasks.exception.TaskNotFoundException;
+import com.Santhosh1802.ProjectManagement.users.exception.UserNotFoundException;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectMemberRepository;
+import com.Santhosh1802.ProjectManagement.tasks.repository.TaskRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.tasks.dto.request.CreateSubtaskRequest;
 import com.Santhosh1802.ProjectManagement.tasks.dto.request.ReorderSubtasksRequest;
 import com.Santhosh1802.ProjectManagement.tasks.dto.request.UpdateSubtaskRequest;

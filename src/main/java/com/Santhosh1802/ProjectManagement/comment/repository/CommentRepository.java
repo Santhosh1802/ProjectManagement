@@ -1,7 +1,7 @@
 package com.Santhosh1802.ProjectManagement.comment.repository;
 
 import com.Santhosh1802.ProjectManagement.comment.entity.Comment;
-import com.Santhosh1802.ProjectManagement.entity.Task;
+import com.Santhosh1802.ProjectManagement.tasks.entity.Task;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

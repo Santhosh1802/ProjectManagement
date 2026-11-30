@@ -1,8 +1,7 @@
 package com.Santhosh1802.ProjectManagement.tasks.entity;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.Task;
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

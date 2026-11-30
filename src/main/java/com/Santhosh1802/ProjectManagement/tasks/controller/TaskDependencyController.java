@@ -5,7 +5,7 @@ import com.Santhosh1802.ProjectManagement.tasks.dto.response.ProjectDependencyEd
 import com.Santhosh1802.ProjectManagement.tasks.dto.response.TaskDependenciesResponse;
 import com.Santhosh1802.ProjectManagement.tasks.dto.response.TaskDependencySummaryDto;
 import com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

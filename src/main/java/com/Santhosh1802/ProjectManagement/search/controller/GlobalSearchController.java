@@ -2,7 +2,7 @@ package com.Santhosh1802.ProjectManagement.search.controller;
 
 import com.Santhosh1802.ProjectManagement.search.dto.GlobalSearchResponse;
 import com.Santhosh1802.ProjectManagement.search.service.GlobalSearchService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.workflow.column.repository;
 
-import com.Santhosh1802.ProjectManagement.util.TaskStatus;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
 import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

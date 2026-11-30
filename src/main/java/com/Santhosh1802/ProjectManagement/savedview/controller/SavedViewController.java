@@ -5,7 +5,7 @@ import com.Santhosh1802.ProjectManagement.savedview.dto.SavedViewResponse;
 import com.Santhosh1802.ProjectManagement.savedview.dto.UpdateSavedViewRequest;
 import com.Santhosh1802.ProjectManagement.savedview.entity.ViewTarget;
 import com.Santhosh1802.ProjectManagement.savedview.service.SavedViewService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

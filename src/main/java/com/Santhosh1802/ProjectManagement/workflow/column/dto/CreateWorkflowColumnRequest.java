@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.workflow.column.dto;
 
-import com.Santhosh1802.ProjectManagement.util.TaskStatus;
+import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

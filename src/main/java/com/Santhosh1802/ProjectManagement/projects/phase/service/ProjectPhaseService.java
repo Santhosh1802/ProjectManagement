@@ -1,9 +1,9 @@
 package com.Santhosh1802.ProjectManagement.projects.phase.service;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.exception.project.ProjectNotFoundException;
-import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.exception.ProjectNotFoundException;
+import com.Santhosh1802.ProjectManagement.users.exception.UserNotFoundException;
 import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.CreatePhaseRequest;
 import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.ReorderPhasesRequest;
 import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.UpdatePhaseRequest;
@@ -11,9 +11,9 @@ import com.Santhosh1802.ProjectManagement.projects.phase.dto.response.ProjectPha
 import com.Santhosh1802.ProjectManagement.projects.phase.entity.PhaseStatus;
 import com.Santhosh1802.ProjectManagement.projects.phase.entity.ProjectPhase;
 import com.Santhosh1802.ProjectManagement.projects.phase.repository.ProjectPhaseRepository;
-import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
-import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.tasks.repository.TaskRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

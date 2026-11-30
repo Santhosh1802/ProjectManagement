@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.notification.entity;
 
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

@@ -1,10 +1,10 @@
 package com.Santhosh1802.ProjectManagement.savedview.service;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
-import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectMemberRepository;
+import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.savedview.dto.CreateSavedViewRequest;
 import com.Santhosh1802.ProjectManagement.savedview.dto.SavedViewResponse;
 import com.Santhosh1802.ProjectManagement.savedview.dto.UpdateSavedViewRequest;

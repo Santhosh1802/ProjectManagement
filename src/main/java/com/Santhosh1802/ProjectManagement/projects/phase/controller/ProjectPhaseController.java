@@ -5,7 +5,7 @@ import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.ReorderPhas
 import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.UpdatePhaseRequest;
 import com.Santhosh1802.ProjectManagement.projects.phase.dto.response.ProjectPhaseResponse;
 import com.Santhosh1802.ProjectManagement.projects.phase.service.ProjectPhaseService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

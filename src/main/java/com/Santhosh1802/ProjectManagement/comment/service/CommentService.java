@@ -11,13 +11,13 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import com.Santhosh1802.ProjectManagement.comment.repository.CommentRepository;
-import com.Santhosh1802.ProjectManagement.entity.Task;
-import com.Santhosh1802.ProjectManagement.entity.User;
-import com.Santhosh1802.ProjectManagement.exception.task.TaskNotFoundException;
-import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
-import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
-import com.Santhosh1802.ProjectManagement.repository.UserRepository;
-import com.Santhosh1802.ProjectManagement.util.PageResponse;
+import com.Santhosh1802.ProjectManagement.tasks.entity.Task;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
+import com.Santhosh1802.ProjectManagement.tasks.exception.TaskNotFoundException;
+import com.Santhosh1802.ProjectManagement.users.exception.UserNotFoundException;
+import com.Santhosh1802.ProjectManagement.tasks.repository.TaskRepository;
+import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.platform.dto.PageResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -170,7 +170,7 @@ public class CommentService {
         }
 
         // Author-only or Admin authorization
-        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication);
         if (!isAdmin && !comment.getAuthor().getEmail().equals(authentication.getName())) {
             throw new org.springframework.security.access.AccessDeniedException("You can only edit your own comments");
         }
@@ -189,7 +189,7 @@ public class CommentService {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new IllegalArgumentException("Comment not found: " + commentId));
 
-        boolean isAdmin = com.Santhosh1802.ProjectManagement.util.SecurityUtil.isAdmin(authentication);
+        boolean isAdmin = com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil.isAdmin(authentication);
         boolean isAuthor = comment.getAuthor().getEmail().equals(authentication.getName());
 
         if (!isAdmin && !isAuthor) {

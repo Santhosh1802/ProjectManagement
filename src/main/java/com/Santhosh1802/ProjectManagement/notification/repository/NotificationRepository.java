@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.notification.repository;
 
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import com.Santhosh1802.ProjectManagement.notification.entity.Notification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

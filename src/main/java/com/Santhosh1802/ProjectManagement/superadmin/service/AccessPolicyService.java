@@ -3,7 +3,7 @@ package com.Santhosh1802.ProjectManagement.superadmin.service;
 import com.Santhosh1802.ProjectManagement.superadmin.dto.AccessControlPolicyDto;
 import com.Santhosh1802.ProjectManagement.superadmin.entity.AccessControlPolicyEntity;
 import com.Santhosh1802.ProjectManagement.superadmin.repository.AccessControlPolicyRepository;
-import com.Santhosh1802.ProjectManagement.util.SecurityUtil;
+import com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil;
 import com.Santhosh1802.ProjectManagement.workspace.entity.PlanTier;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;

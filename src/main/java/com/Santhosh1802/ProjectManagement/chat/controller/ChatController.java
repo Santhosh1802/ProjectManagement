@@ -8,7 +8,7 @@ import com.Santhosh1802.ProjectManagement.chat.dto.ChatDtos.ReactMessageRequest;
 import com.Santhosh1802.ProjectManagement.chat.dto.ChatDtos.SendMessageRequest;
 import com.Santhosh1802.ProjectManagement.chat.dto.ChatDtos.UpdateChannelRequest;
 import com.Santhosh1802.ProjectManagement.chat.service.ChatService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

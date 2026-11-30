@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.savedview.repository;
 
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import com.Santhosh1802.ProjectManagement.savedview.entity.SavedView;
 import com.Santhosh1802.ProjectManagement.savedview.entity.ViewTarget;
 import org.springframework.data.jpa.repository.JpaRepository;

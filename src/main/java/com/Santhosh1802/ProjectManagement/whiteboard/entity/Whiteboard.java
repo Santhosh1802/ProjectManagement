@@ -1,7 +1,7 @@
 package com.Santhosh1802.ProjectManagement.whiteboard.entity;
 
-import com.Santhosh1802.ProjectManagement.entity.Project;
-import com.Santhosh1802.ProjectManagement.entity.User;
+import com.Santhosh1802.ProjectManagement.projects.entity.Project;
+import com.Santhosh1802.ProjectManagement.users.entity.User;
 import com.Santhosh1802.ProjectManagement.workspace.entity.Workspace;
 import jakarta.persistence.*;
 import lombok.*;

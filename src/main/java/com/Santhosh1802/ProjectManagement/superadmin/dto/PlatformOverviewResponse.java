@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.superadmin.dto;
 
-import com.Santhosh1802.ProjectManagement.kafka.KafkaPipelineStatusService;
+import com.Santhosh1802.ProjectManagement.platform.kafka.KafkaPipelineStatusService;
 
 public record PlatformOverviewResponse(
         long totalUsers,

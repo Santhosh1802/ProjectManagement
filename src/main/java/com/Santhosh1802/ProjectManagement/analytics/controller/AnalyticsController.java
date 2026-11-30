@@ -4,7 +4,7 @@ import com.Santhosh1802.ProjectManagement.analytics.dto.response.OverviewAnalyti
 import com.Santhosh1802.ProjectManagement.analytics.dto.response.ProjectAnalyticsResponse;
 import com.Santhosh1802.ProjectManagement.analytics.dto.response.WorkloadAnalyticsResponse;
 import com.Santhosh1802.ProjectManagement.analytics.service.AnalyticsService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

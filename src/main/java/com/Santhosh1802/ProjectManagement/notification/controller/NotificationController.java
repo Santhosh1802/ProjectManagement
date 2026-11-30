@@ -2,8 +2,8 @@ package com.Santhosh1802.ProjectManagement.notification.controller;
 
 import com.Santhosh1802.ProjectManagement.notification.dto.response.NotificationResponse;
 import com.Santhosh1802.ProjectManagement.notification.service.NotificationService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
-import com.Santhosh1802.ProjectManagement.util.PageResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;

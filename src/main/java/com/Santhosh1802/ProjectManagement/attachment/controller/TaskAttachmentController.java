@@ -2,7 +2,7 @@ package com.Santhosh1802.ProjectManagement.attachment.controller;
 
 import com.Santhosh1802.ProjectManagement.attachment.dto.TaskAttachmentResponse;
 import com.Santhosh1802.ProjectManagement.attachment.service.TaskAttachmentService;
-import com.Santhosh1802.ProjectManagement.util.ApiResponse;
+import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
