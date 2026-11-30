@@ -3,6 +3,7 @@ package com.Santhosh1802.ProjectManagement.entity;
 import com.Santhosh1802.ProjectManagement.phase.entity.ProjectPhase;
 import com.Santhosh1802.ProjectManagement.util.TaskPriority;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
+import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -48,6 +49,10 @@ public class Task {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "phase_id")
     private ProjectPhase phase;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "workflow_column_id")
+    private ProjectWorkflowColumn workflowColumn;
 
     @ManyToOne
     @JoinColumn(name = "project_id", nullable = false)

@@ -19,6 +19,8 @@ import com.Santhosh1802.ProjectManagement.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService;
 import com.Santhosh1802.ProjectManagement.util.TaskPriority;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
+import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
+import com.Santhosh1802.ProjectManagement.workflow.column.repository.ProjectWorkflowColumnRepository;
 import com.Santhosh1802.ProjectManagement.workflow.entity.ExecutionStatus;
 import com.Santhosh1802.ProjectManagement.workflow.entity.RuleTriggerType;
 import com.Santhosh1802.ProjectManagement.workflow.entity.WorkflowExecutionLog;
@@ -27,6 +29,7 @@ import com.Santhosh1802.ProjectManagement.workflow.repository.WorkflowExecutionL
 import com.Santhosh1802.ProjectManagement.workflow.repository.WorkflowRuleRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +51,7 @@ public class WorkflowEngine {
     private final NotificationRepository notificationRepository;
     private final RealtimePushService realtimePushService;
     private final ObjectMapper objectMapper;
+    private final ProjectWorkflowColumnRepository workflowColumnRepository;
 
     public WorkflowEngine(
             WorkflowRuleRepository workflowRuleRepository,
@@ -60,6 +64,33 @@ public class WorkflowEngine {
             RealtimePushService realtimePushService,
             ObjectMapper objectMapper
     ) {
+        this(
+                workflowRuleRepository,
+                executionLogRepository,
+                taskRepository,
+                userRepository,
+                projectMemberRepository,
+                taskDependencyService,
+                notificationRepository,
+                realtimePushService,
+                objectMapper,
+                null
+        );
+    }
+
+    @Autowired
+    public WorkflowEngine(
+            WorkflowRuleRepository workflowRuleRepository,
+            WorkflowExecutionLogRepository executionLogRepository,
+            TaskRepository taskRepository,
+            UserRepository userRepository,
+            ProjectMemberRepository projectMemberRepository,
+            TaskDependencyService taskDependencyService,
+            NotificationRepository notificationRepository,
+            RealtimePushService realtimePushService,
+            ObjectMapper objectMapper,
+            @Autowired(required = false) ProjectWorkflowColumnRepository workflowColumnRepository
+    ) {
         this.workflowRuleRepository = workflowRuleRepository;
         this.executionLogRepository = executionLogRepository;
         this.taskRepository = taskRepository;
@@ -69,6 +100,7 @@ public class WorkflowEngine {
         this.notificationRepository = notificationRepository;
         this.realtimePushService = realtimePushService;
         this.objectMapper = objectMapper;
+        this.workflowColumnRepository = workflowColumnRepository;
     }
 
     /**
@@ -170,6 +202,22 @@ public class WorkflowEngine {
                     return task.getTaskStatus() == null || !task.getTaskStatus().name().equalsIgnoreCase(value);
                 }
                 break;
+            case "column": {
+                UUID taskColumnId = null;
+                try {
+                    if (task.getWorkflowColumn() != null) {
+                        taskColumnId = task.getWorkflowColumn().getId();
+                    }
+                } catch (Exception ignored) {
+                    taskColumnId = null;
+                }
+                if ("EQUALS".equals(operator)) {
+                    return taskColumnId != null && value != null && taskColumnId.toString().equalsIgnoreCase(value.trim());
+                } else if ("NOT_EQUALS".equals(operator)) {
+                    return taskColumnId == null || value == null || !taskColumnId.toString().equalsIgnoreCase(value.trim());
+                }
+                break;
+            }
             case "priority":
                 if ("EQUALS".equals(operator)) {
                     return task.getTaskPriority() != null && task.getTaskPriority().name().equalsIgnoreCase(value);
@@ -218,7 +266,70 @@ public class WorkflowEngine {
                         taskDependencyService.validateTaskStatusTransition(task.getId(), targetStatus);
                     }
                     task.setTaskStatus(targetStatus);
+                    if (workflowColumnRepository != null && task.getProject() != null && task.getProject().getId() != null) {
+                        boolean sameCategory = false;
+                        try {
+                            if (task.getWorkflowColumn() != null && !task.getWorkflowColumn().isArchived()) {
+                                sameCategory = task.getWorkflowColumn().getStatusCategory() == targetStatus;
+                            }
+                        } catch (Exception ignored) {
+                            sameCategory = false;
+                        }
+                        if (!sameCategory) {
+                            ProjectWorkflowColumn matchedCol = workflowColumnRepository
+                                    .findFirstByProjectIdAndStatusCategoryAndArchivedFalseOrderBySortOrderAscCreatedAtAsc(
+                                            task.getProject().getId(),
+                                            targetStatus
+                                    )
+                                    .orElse(null);
+                            if (matchedCol != null) {
+                                task.setWorkflowColumn(matchedCol);
+                            }
+                        }
+                    }
                     executed.add("Changed status to " + targetStatus);
+                    break;
+                }
+                case "MOVE_TO_COLUMN": {
+                    String colIdStr = String.valueOf(params.get("columnId"));
+                    UUID columnId = UUID.fromString(colIdStr.trim());
+                    if (workflowColumnRepository == null || task.getProject() == null) {
+                        throw new IllegalStateException("Workflow column repository unavailable");
+                    }
+                    ProjectWorkflowColumn targetCol = workflowColumnRepository
+                            .findByIdAndProjectId(columnId, task.getProject().getId())
+                            .orElseThrow(() -> new IllegalArgumentException(
+                                    "Target workflow column not found in project: " + columnId
+                            ));
+                    if (targetCol.isArchived()) {
+                        throw new IllegalArgumentException(
+                                "Target workflow column '" + targetCol.getName() + "' is archived"
+                        );
+                    }
+                    if (taskDependencyService != null) {
+                        taskDependencyService.validateTaskStatusTransition(task.getId(), targetCol.getStatusCategory());
+                    }
+                    if (targetCol.isEnforceWipLimit() && targetCol.getWipLimit() != null && targetCol.getWipLimit() > 0) {
+                        boolean alreadyInCol = false;
+                        try {
+                            alreadyInCol = task.getWorkflowColumn() != null
+                                    && targetCol.getId().equals(task.getWorkflowColumn().getId());
+                        } catch (Exception ignored) {
+                            alreadyInCol = false;
+                        }
+                        if (!alreadyInCol) {
+                            long currentInCol = taskRepository.countByWorkflowColumnId(targetCol.getId());
+                            if (currentInCol >= targetCol.getWipLimit()) {
+                                throw new IllegalArgumentException(
+                                        "Column '" + targetCol.getName() + "' has reached its strict WIP limit of "
+                                                + targetCol.getWipLimit()
+                                );
+                            }
+                        }
+                    }
+                    task.setWorkflowColumn(targetCol);
+                    task.setTaskStatus(targetCol.getStatusCategory());
+                    executed.add("Moved to column '" + targetCol.getName() + "' (" + targetCol.getStatusCategory() + ")");
                     break;
                 }
                 case "CHANGE_PRIORITY": {

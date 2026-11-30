@@ -27,6 +27,8 @@ public class TaskSearchRequest {
 
     private List<UUID> projectIds;
 
+    private UUID workflowColumnId;
+
     private UUID assignedToId;
 
     private UUID createdById;

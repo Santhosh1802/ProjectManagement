@@ -43,6 +43,8 @@ import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.repository.TaskSubtaskRepository;
+import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
+import com.Santhosh1802.ProjectManagement.workflow.column.repository.ProjectWorkflowColumnRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -56,6 +58,7 @@ public class TaskService {
     private final com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService;
     private final TaskSubtaskRepository taskSubtaskRepository;
     private final ProjectPhaseRepository projectPhaseRepository;
+    private final ProjectWorkflowColumnRepository workflowColumnRepository;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -64,7 +67,7 @@ public class TaskService {
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null, null, null);
     }
 
     public TaskService(
@@ -75,7 +78,7 @@ public class TaskService {
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null, null, null);
     }
 
     public TaskService(
@@ -87,7 +90,20 @@ public class TaskService {
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
             @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, null, null);
+    }
+
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
+            @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository,
+            @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository
+    ) {
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, projectPhaseRepository, null);
     }
 
     @Autowired
@@ -99,7 +115,8 @@ public class TaskService {
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
             @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository,
-            @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository
+            @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository,
+            @Autowired(required = false) ProjectWorkflowColumnRepository workflowColumnRepository
     ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -109,6 +126,7 @@ public class TaskService {
         this.taskDependencyService = taskDependencyService;
         this.taskSubtaskRepository = taskSubtaskRepository;
         this.projectPhaseRepository = projectPhaseRepository;
+        this.workflowColumnRepository = workflowColumnRepository;
     }
 
 
@@ -192,6 +210,20 @@ public class TaskService {
             // Safe fallback if lazy phase proxy cannot be initialized
         }
 
+        UUID workflowColumnId = null;
+        String workflowColumnName = null;
+        String workflowColumnColor = null;
+        try {
+            ProjectWorkflowColumn workflowCol = task.getWorkflowColumn();
+            if (workflowCol != null) {
+                workflowColumnId = workflowCol.getId();
+                workflowColumnName = workflowCol.getName();
+                workflowColumnColor = workflowCol.getColor();
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if lazy workflow column proxy cannot be initialized
+        }
+
         return new GetTaskResponse(
                 task.getId(),
                 task.getTitle(),
@@ -211,7 +243,10 @@ public class TaskService {
                 task.isMilestone(),
                 phaseId,
                 phaseName,
-                phaseColor
+                phaseColor,
+                workflowColumnId,
+                workflowColumnName,
+                workflowColumnColor
         );
     }
 
@@ -364,6 +399,78 @@ public class TaskService {
                 ));
     }
 
+    private ProjectWorkflowColumn safeGetWorkflowColumn(Task task) {
+        if (task == null) {
+            return null;
+        }
+        try {
+            ProjectWorkflowColumn col = task.getWorkflowColumn();
+            if (col != null) {
+                col.getId();
+                return col;
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if lazy proxy is uninitialized
+        }
+        return null;
+    }
+
+    private ProjectWorkflowColumn resolveWorkflowColumnAndValidateWip(
+            Project project,
+            UUID requestedColumnId,
+            TaskStatus requestedStatus,
+            ProjectWorkflowColumn currentColumn
+    ) {
+        if (workflowColumnRepository == null || project == null || project.getId() == null) {
+            return null;
+        }
+
+        ProjectWorkflowColumn targetColumn = null;
+        if (requestedColumnId != null) {
+            targetColumn = workflowColumnRepository.findByIdAndProjectId(requestedColumnId, project.getId())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Workflow column of id : " + requestedColumnId + " not found in project " + project.getId()
+                    ));
+            if (targetColumn.isArchived()) {
+                throw new IllegalArgumentException(
+                        "Cannot assign task to archived workflow column '" + targetColumn.getName() + "'"
+                );
+            }
+        } else if (currentColumn != null
+                && !currentColumn.isArchived()
+                && currentColumn.getProject() != null
+                && currentColumn.getProject().getId().equals(project.getId())
+                && currentColumn.getStatusCategory() == requestedStatus) {
+            targetColumn = currentColumn;
+        } else if (requestedStatus != null) {
+            targetColumn = workflowColumnRepository
+                    .findFirstByProjectIdAndStatusCategoryAndArchivedFalseOrderBySortOrderAscCreatedAtAsc(
+                            project.getId(),
+                            requestedStatus
+                    )
+                    .orElse(null);
+        }
+
+        if (targetColumn != null
+                && targetColumn.isEnforceWipLimit()
+                && targetColumn.getWipLimit() != null
+                && targetColumn.getWipLimit() > 0) {
+            boolean alreadyInTarget = currentColumn != null
+                    && Objects.equals(currentColumn.getId(), targetColumn.getId());
+            if (!alreadyInTarget) {
+                long currentCount = taskRepository.countByWorkflowColumnId(targetColumn.getId());
+                if (currentCount >= targetColumn.getWipLimit()) {
+                    throw new IllegalArgumentException(
+                            "Column '" + targetColumn.getName() + "' has reached its strict WIP limit of "
+                                    + targetColumn.getWipLimit() + " task(s). Move or complete an item first."
+                    );
+                }
+            }
+        }
+
+        return targetColumn;
+    }
+
     /**
      * Creates a new task.
      *
@@ -414,17 +521,27 @@ public class TaskService {
 
         Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, createTaskRequest.getAssigneeIds());
         ProjectPhase phase = resolvePhaseForProject(project, createTaskRequest.getPhaseId());
+        ProjectWorkflowColumn workflowColumn = resolveWorkflowColumnAndValidateWip(
+                project,
+                createTaskRequest.getWorkflowColumnId(),
+                createTaskRequest.getTaskStatus(),
+                null
+        );
+        TaskStatus effectiveStatus = workflowColumn != null
+                ? workflowColumn.getStatusCategory()
+                : createTaskRequest.getTaskStatus();
 
         Task task = new Task();
 
         task.setTitle(createTaskRequest.getTitle());
         task.setDescription(createTaskRequest.getDescription());
-        task.setTaskStatus(createTaskRequest.getTaskStatus());
+        task.setTaskStatus(effectiveStatus);
         task.setTaskPriority(createTaskRequest.getTaskPriority());
         task.setStartDate(createTaskRequest.getStartDate());
         task.setDueDate(createTaskRequest.getDueDate());
         task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
         task.setPhase(phase);
+        task.setWorkflowColumn(workflowColumn);
         task.setProject(project);
         task.setAssignedTo(assignedTo);
         task.setAssignees(resolvedAssignees);
@@ -499,16 +616,26 @@ public class TaskService {
 
         Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, createTaskRequest.getAssigneeIds());
         ProjectPhase phase = resolvePhaseForProject(project, createTaskRequest.getPhaseId());
+        ProjectWorkflowColumn workflowColumn = resolveWorkflowColumnAndValidateWip(
+                project,
+                createTaskRequest.getWorkflowColumnId(),
+                createTaskRequest.getTaskStatus(),
+                null
+        );
+        TaskStatus effectiveStatus = workflowColumn != null
+                ? workflowColumn.getStatusCategory()
+                : createTaskRequest.getTaskStatus();
 
         Task task = new Task();
         task.setTitle(createTaskRequest.getTitle());
         task.setDescription(createTaskRequest.getDescription());
-        task.setTaskStatus(createTaskRequest.getTaskStatus());
+        task.setTaskStatus(effectiveStatus);
         task.setTaskPriority(createTaskRequest.getTaskPriority());
         task.setStartDate(createTaskRequest.getStartDate());
         task.setDueDate(createTaskRequest.getDueDate());
         task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
         task.setPhase(phase);
+        task.setWorkflowColumn(workflowColumn);
         task.setProject(project);
         task.setAssignedTo(assignedTo);
         task.setAssignees(resolvedAssignees);
@@ -902,14 +1029,30 @@ public class TaskService {
                 : new ArrayList<>(previousAssigneeIds);
         Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, effectiveAssigneeIds);
 
+        ProjectWorkflowColumn currentCol = safeGetWorkflowColumn(task);
+        ProjectWorkflowColumn effectiveColumn = resolveWorkflowColumnAndValidateWip(
+                project,
+                updateTaskDetailsRequest.getWorkflowColumnId(),
+                updateTaskDetailsRequest.getTaskStatus(),
+                currentCol
+        );
+        TaskStatus effectiveStatus = effectiveColumn != null
+                ? effectiveColumn.getStatusCategory()
+                : updateTaskDetailsRequest.getTaskStatus();
+
+        if (taskDependencyService != null && effectiveStatus != task.getTaskStatus()) {
+            taskDependencyService.validateTaskStatusTransition(task.getId(), effectiveStatus);
+        }
+
         task.setTitle(updateTaskDetailsRequest.getTitle());
         task.setDescription(updateTaskDetailsRequest.getDescription());
-        task.setTaskStatus(updateTaskDetailsRequest.getTaskStatus());
+        task.setTaskStatus(effectiveStatus);
         task.setTaskPriority(updateTaskDetailsRequest.getTaskPriority());
         task.setStartDate(effectiveStartDate);
         task.setDueDate(updateTaskDetailsRequest.getDueDate());
         task.setMilestone(effectiveMilestone);
         task.setPhase(effectivePhase);
+        task.setWorkflowColumn(effectiveColumn);
         task.setProject(project);
         task.setAssignedTo(assignedTo);
         task.setAssignees(resolvedAssignees);
@@ -1055,16 +1198,34 @@ public class TaskService {
                         )
                 );
 
+        ProjectWorkflowColumn previousCol = safeGetWorkflowColumn(task);
+        UUID previousColId = previousCol != null ? previousCol.getId() : null;
+        String previousColName = previousCol != null ? previousCol.getName() : null;
+
+        ProjectWorkflowColumn targetCol = resolveWorkflowColumnAndValidateWip(
+                task.getProject(),
+                updateTaskStatusRequest.getWorkflowColumnId(),
+                updateTaskStatusRequest.getStatus(),
+                previousCol
+        );
+        TaskStatus effectiveStatus = targetCol != null
+                ? targetCol.getStatusCategory()
+                : updateTaskStatusRequest.getStatus();
+
         if (taskDependencyService != null) {
-            taskDependencyService.validateTaskStatusTransition(task.getId(), updateTaskStatusRequest.getStatus());
+            taskDependencyService.validateTaskStatusTransition(task.getId(), effectiveStatus);
         }
 
         TaskStatus previousStatus = task.getTaskStatus();
-        task.setTaskStatus(updateTaskStatusRequest.getStatus());
+        task.setTaskStatus(effectiveStatus);
+        task.setWorkflowColumn(targetCol);
 
         taskRepository.save(task);
 
-        if (eventPublisher != null && previousStatus != task.getTaskStatus()) {
+        UUID newColId = targetCol != null ? targetCol.getId() : null;
+        String newColName = targetCol != null ? targetCol.getName() : null;
+
+        if (eventPublisher != null && (previousStatus != effectiveStatus || !Objects.equals(previousColId, newColId))) {
             UUID actorId = null;
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
@@ -1079,7 +1240,9 @@ public class TaskService {
                     task.getProject() != null ? task.getProject().getId() : null,
                     actorId,
                     previousStatus,
-                    task.getTaskStatus()
+                    effectiveStatus,
+                    previousColName,
+                    newColName
             ));
         }
 
@@ -1213,6 +1376,11 @@ public class TaskService {
             // Project IDs filter
             if (request.getProjectIds() != null && !request.getProjectIds().isEmpty()) {
                 predicates.add(root.get("project").get("id").in(request.getProjectIds()));
+            }
+
+            // Workflow column filter
+            if (request.getWorkflowColumnId() != null) {
+                predicates.add(cb.equal(root.get("workflowColumn").get("id"), request.getWorkflowColumnId()));
             }
 
             // Assignee filter (matches primary assignee or co-assignees)

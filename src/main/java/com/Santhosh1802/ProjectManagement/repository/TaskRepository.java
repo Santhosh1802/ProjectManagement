@@ -40,6 +40,38 @@ public interface TaskRepository extends JpaRepository<Task, UUID>,
         List<Object[]> summarizeByPhaseIds(
                         @org.springframework.data.repository.query.Param("phaseIds") List<UUID> phaseIds);
 
+        @org.springframework.data.jpa.repository.Query("SELECT t.workflowColumn.id, COUNT(t) FROM Task t WHERE t.workflowColumn.id IN :columnIds GROUP BY t.workflowColumn.id")
+        List<Object[]> countTasksByWorkflowColumnIds(
+                        @org.springframework.data.repository.query.Param("columnIds") java.util.Collection<UUID> columnIds);
+
+        @org.springframework.data.jpa.repository.Query("SELECT t.taskStatus, COUNT(t) FROM Task t WHERE t.project.id = :projectId AND t.workflowColumn IS NULL GROUP BY t.taskStatus")
+        List<Object[]> countUnmappedTasksByStatusForProject(
+                        @org.springframework.data.repository.query.Param("projectId") UUID projectId);
+
+        @org.springframework.data.jpa.repository.Query("SELECT COUNT(t) FROM Task t WHERE t.workflowColumn.id = :columnId")
+        long countByWorkflowColumnId(
+                        @org.springframework.data.repository.query.Param("columnId") UUID columnId);
+
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("UPDATE Task t SET t.workflowColumn = :targetColumn, t.taskStatus = :targetStatus WHERE t.workflowColumn.id = :sourceColumnId")
+        int reassignColumnTasks(
+                        @org.springframework.data.repository.query.Param("sourceColumnId") UUID sourceColumnId,
+                        @org.springframework.data.repository.query.Param("targetColumn") com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn targetColumn,
+                        @org.springframework.data.repository.query.Param("targetStatus") com.Santhosh1802.ProjectManagement.util.TaskStatus targetStatus);
+
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("UPDATE Task t SET t.taskStatus = :targetStatus WHERE t.workflowColumn.id = :columnId")
+        int syncColumnTasksStatus(
+                        @org.springframework.data.repository.query.Param("columnId") UUID columnId,
+                        @org.springframework.data.repository.query.Param("targetStatus") com.Santhosh1802.ProjectManagement.util.TaskStatus targetStatus);
+
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("UPDATE Task t SET t.workflowColumn = :column WHERE t.project.id = :projectId AND t.workflowColumn IS NULL AND t.taskStatus = :status")
+        int backfillTasksForStatus(
+                        @org.springframework.data.repository.query.Param("projectId") UUID projectId,
+                        @org.springframework.data.repository.query.Param("status") com.Santhosh1802.ProjectManagement.util.TaskStatus status,
+                        @org.springframework.data.repository.query.Param("column") com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn column);
+
         Page<Task> findByCreatedBy(User createdBy, Pageable pageable);
 
         List<Task> findByProjectId(UUID projectId);

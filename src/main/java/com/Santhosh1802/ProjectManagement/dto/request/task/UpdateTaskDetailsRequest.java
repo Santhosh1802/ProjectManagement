@@ -63,6 +63,45 @@ public class UpdateTaskDetailsRequest {
 
     private Boolean clearPhase;
 
+    private UUID workflowColumnId;
+
+    public UpdateTaskDetailsRequest(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            UUID projectId,
+            UUID assignedToId,
+            UUID createdById,
+            List<UUID> assigneeIds,
+            Instant startDate,
+            Boolean clearStartDate,
+            Boolean milestone,
+            UUID phaseId,
+            Boolean clearPhase
+    ) {
+        this(
+                id,
+                title,
+                description,
+                taskStatus,
+                taskPriority,
+                dueDate,
+                projectId,
+                assignedToId,
+                createdById,
+                assigneeIds,
+                startDate,
+                clearStartDate,
+                milestone,
+                phaseId,
+                clearPhase,
+                null
+        );
+    }
+
     public UpdateTaskDetailsRequest(
             UUID id,
             String title,
@@ -100,6 +139,7 @@ public class UpdateTaskDetailsRequest {
                 assignedToId,
                 createdById,
                 assigneeIds,
+                null,
                 null,
                 null,
                 null,

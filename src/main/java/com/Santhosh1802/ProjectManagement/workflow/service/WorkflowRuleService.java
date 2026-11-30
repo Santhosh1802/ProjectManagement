@@ -9,6 +9,8 @@ import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
 import com.Santhosh1802.ProjectManagement.repository.ProjectMemberRepository;
 import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
 import com.Santhosh1802.ProjectManagement.repository.UserRepository;
+import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
+import com.Santhosh1802.ProjectManagement.workflow.column.repository.ProjectWorkflowColumnRepository;
 import com.Santhosh1802.ProjectManagement.workflow.dto.*;
 import com.Santhosh1802.ProjectManagement.workflow.entity.WorkflowExecutionLog;
 import com.Santhosh1802.ProjectManagement.workflow.entity.WorkflowRule;
@@ -16,6 +18,7 @@ import com.Santhosh1802.ProjectManagement.workflow.repository.WorkflowExecutionL
 import com.Santhosh1802.ProjectManagement.workflow.repository.WorkflowRuleRepository;
 import com.Santhosh1802.ProjectManagement.workspace.entity.PlanTier;
 import com.Santhosh1802.ProjectManagement.workspace.exception.QuotaExceededException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -27,9 +30,15 @@ import java.util.*;
 @Transactional
 public class WorkflowRuleService {
 
-    private static final Set<String> ALLOWED_CONDITION_FIELDS = Set.of("status", "priority", "assignee");
+    private static final Set<String> ALLOWED_CONDITION_FIELDS = Set.of("status", "column", "priority", "assignee");
     private static final Set<String> ALLOWED_CONDITION_OPERATORS = Set.of("EQUALS", "NOT_EQUALS", "IS_UNASSIGNED", "IS_ASSIGNED");
-    private static final Set<String> ALLOWED_ACTION_TYPES = Set.of("CHANGE_STATUS", "CHANGE_PRIORITY", "ASSIGN_TO_USER", "SEND_NOTIFICATION");
+    private static final Set<String> ALLOWED_ACTION_TYPES = Set.of(
+            "CHANGE_STATUS",
+            "MOVE_TO_COLUMN",
+            "CHANGE_PRIORITY",
+            "ASSIGN_TO_USER",
+            "SEND_NOTIFICATION"
+    );
 
     private final WorkflowRuleRepository ruleRepository;
     private final WorkflowExecutionLogRepository logRepository;
@@ -37,6 +46,7 @@ public class WorkflowRuleService {
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final ObjectMapper objectMapper;
+    private final ProjectWorkflowColumnRepository workflowColumnRepository;
 
     public WorkflowRuleService(
             WorkflowRuleRepository ruleRepository,
@@ -46,12 +56,26 @@ public class WorkflowRuleService {
             ProjectMemberRepository projectMemberRepository,
             ObjectMapper objectMapper
     ) {
+        this(ruleRepository, logRepository, projectRepository, userRepository, projectMemberRepository, objectMapper, null);
+    }
+
+    @Autowired
+    public WorkflowRuleService(
+            WorkflowRuleRepository ruleRepository,
+            WorkflowExecutionLogRepository logRepository,
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
+            ProjectMemberRepository projectMemberRepository,
+            ObjectMapper objectMapper,
+            @Autowired(required = false) ProjectWorkflowColumnRepository workflowColumnRepository
+    ) {
         this.ruleRepository = ruleRepository;
         this.logRepository = logRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.objectMapper = objectMapper;
+        this.workflowColumnRepository = workflowColumnRepository;
     }
 
     @Transactional(readOnly = true)
@@ -167,6 +191,17 @@ public class WorkflowRuleService {
                 if (!ALLOWED_CONDITION_OPERATORS.contains(operator)) {
                     throw new IllegalArgumentException("Invalid condition operator: " + operator);
                 }
+                if ("column".equals(field)) {
+                    Object rawVal = cond.get("value");
+                    if (rawVal == null || String.valueOf(rawVal).isBlank()) {
+                        throw new IllegalArgumentException("Column condition requires a valid column ID");
+                    }
+                    try {
+                        UUID.fromString(String.valueOf(rawVal).trim());
+                    } catch (IllegalArgumentException ex) {
+                        throw new IllegalArgumentException("Invalid workflow column ID in condition: " + rawVal);
+                    }
+                }
             }
         } catch (IllegalArgumentException e) {
             throw e;
@@ -203,6 +238,19 @@ public class WorkflowRuleService {
                     boolean isMember = projectMemberRepository.existsByProjectIdAndUserId(project.getId(), userId);
                     if (!isOwner && !isMember) {
                         throw new IllegalArgumentException("Target assignee is not a member of this project");
+                    }
+                } else if ("MOVE_TO_COLUMN".equals(type)) {
+                    Object rawColId = params.get("columnId");
+                    if (rawColId == null || String.valueOf(rawColId).isBlank()) {
+                        throw new IllegalArgumentException("MOVE_TO_COLUMN action requires columnId");
+                    }
+                    UUID columnId = UUID.fromString(String.valueOf(rawColId).trim());
+                    if (workflowColumnRepository != null && project != null && project.getId() != null) {
+                        ProjectWorkflowColumn col = workflowColumnRepository.findByIdAndProjectId(columnId, project.getId())
+                                .orElseThrow(() -> new IllegalArgumentException("Target workflow column does not belong to this project"));
+                        if (col.isArchived()) {
+                            throw new IllegalArgumentException("Cannot target an archived workflow column in automation rule");
+                        }
                     }
                 }
             }

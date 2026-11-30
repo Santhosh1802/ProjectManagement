@@ -59,7 +59,15 @@ public class ActivityLogService {
         String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "System";
         String actorEmail = actor != null ? actor.getEmail() : null;
 
-        String details = "Status changed from " + event.previousStatus() + " to " + event.newStatus();
+        String details;
+        if (event.newColumnName() != null && !event.newColumnName().isBlank()) {
+            String fromLabel = event.previousColumnName() != null && !event.previousColumnName().isBlank()
+                    ? "'" + event.previousColumnName() + "' (" + event.previousStatus() + ")"
+                    : String.valueOf(event.previousStatus());
+            details = "Moved from " + fromLabel + " to '" + event.newColumnName() + "' (" + event.newStatus() + ")";
+        } else {
+            details = "Status changed from " + event.previousStatus() + " to " + event.newStatus();
+        }
 
         ActivityLog logEntry = ActivityLog.builder()
                 .taskId(event.taskId())

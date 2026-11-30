@@ -17,4 +17,10 @@ public class UpdateTaskStatusRequest {
     private UUID id;
     @NotNull(message = "status is required")
     private TaskStatus status;
+
+    private UUID workflowColumnId;
+
+    public UpdateTaskStatusRequest(UUID id, TaskStatus status) {
+        this(id, status, null);
+    }
 }

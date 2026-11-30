@@ -43,6 +43,8 @@ public class CreateTaskRequest {
 
     private UUID phaseId;
 
+    private UUID workflowColumnId;
+
     @NotNull(message = "project id is required")
     private UUID projectId;
 

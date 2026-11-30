@@ -36,6 +36,9 @@ public class GetTaskResponse {
     private UUID phaseId;
     private String phaseName;
     private String phaseColor;
+    private UUID workflowColumnId;
+    private String workflowColumnName;
+    private String workflowColumnColor;
 
     public GetTaskResponse(
             UUID id,
@@ -101,6 +104,56 @@ public class GetTaskResponse {
                 completedSubtaskCount,
                 null,
                 false,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+    }
+
+    public GetTaskResponse(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            GetProjectResponse project,
+            GetUserResponse assignedTo,
+            GetUserResponse createdBy,
+            Instant createdAt,
+            Instant updatedAt,
+            List<GetUserResponse> assignees,
+            long subtaskCount,
+            long completedSubtaskCount,
+            Instant startDate,
+            boolean milestone,
+            UUID phaseId,
+            String phaseName,
+            String phaseColor
+    ) {
+        this(
+                id,
+                title,
+                description,
+                taskStatus,
+                taskPriority,
+                dueDate,
+                project,
+                assignedTo,
+                createdBy,
+                createdAt,
+                updatedAt,
+                assignees,
+                subtaskCount,
+                completedSubtaskCount,
+                startDate,
+                milestone,
+                phaseId,
+                phaseName,
+                phaseColor,
                 null,
                 null,
                 null
