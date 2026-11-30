@@ -34,8 +34,14 @@ public class CreateTaskRequest {
     @Enumerated(EnumType.STRING)
     private TaskPriority taskPriority;
 
+    private Instant startDate;
+
     @NotNull(message = "dueDate is required")
     private Instant dueDate;
+
+    private Boolean milestone;
+
+    private UUID phaseId;
 
     @NotNull(message = "project id is required")
     private UUID projectId;

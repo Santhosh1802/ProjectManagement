@@ -36,6 +36,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID>,
                         @org.springframework.data.repository.query.Param("taskId") UUID taskId,
                         @org.springframework.data.repository.query.Param("email") String email);
 
+        @org.springframework.data.jpa.repository.Query("SELECT t.phase.id, COUNT(t), SUM(CASE WHEN t.taskStatus = com.Santhosh1802.ProjectManagement.util.TaskStatus.DONE THEN 1 ELSE 0 END) FROM Task t WHERE t.phase.id IN :phaseIds GROUP BY t.phase.id")
+        List<Object[]> summarizeByPhaseIds(
+                        @org.springframework.data.repository.query.Param("phaseIds") List<UUID> phaseIds);
+
         Page<Task> findByCreatedBy(User createdBy, Pageable pageable);
 
         List<Task> findByProjectId(UUID projectId);

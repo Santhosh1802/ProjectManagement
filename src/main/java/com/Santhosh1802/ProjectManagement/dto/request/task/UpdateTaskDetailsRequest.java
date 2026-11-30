@@ -53,6 +53,16 @@ public class UpdateTaskDetailsRequest {
 
     private List<UUID> assigneeIds;
 
+    private Instant startDate;
+
+    private Boolean clearStartDate;
+
+    private Boolean milestone;
+
+    private UUID phaseId;
+
+    private Boolean clearPhase;
+
     public UpdateTaskDetailsRequest(
             UUID id,
             String title,
@@ -65,5 +75,36 @@ public class UpdateTaskDetailsRequest {
             UUID createdById
     ) {
         this(id, title, description, taskStatus, taskPriority, dueDate, projectId, assignedToId, createdById, null);
+    }
+
+    public UpdateTaskDetailsRequest(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            UUID projectId,
+            UUID assignedToId,
+            UUID createdById,
+            List<UUID> assigneeIds
+    ) {
+        this(
+                id,
+                title,
+                description,
+                taskStatus,
+                taskPriority,
+                dueDate,
+                projectId,
+                assignedToId,
+                createdById,
+                assigneeIds,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
     }
 }

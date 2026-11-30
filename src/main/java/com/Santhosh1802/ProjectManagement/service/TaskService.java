@@ -3,6 +3,7 @@ package com.Santhosh1802.ProjectManagement.service;
 import com.Santhosh1802.ProjectManagement.dto.request.task.CreateTaskRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.task.GetTaskByIdRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.task.UpdateTaskDetailsRequest;
+import com.Santhosh1802.ProjectManagement.dto.request.task.UpdateTaskScheduleRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.task.UpdateTaskStatusRequest;
 import com.Santhosh1802.ProjectManagement.dto.response.project.GetProjectResponse;
 import com.Santhosh1802.ProjectManagement.dto.response.project.ProjectOwnerResponse;
@@ -35,6 +36,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.Santhosh1802.ProjectManagement.phase.entity.ProjectPhase;
+import com.Santhosh1802.ProjectManagement.phase.repository.ProjectPhaseRepository;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskCoAssigneesAddedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
@@ -52,6 +55,7 @@ public class TaskService {
     private final ApplicationEventPublisher eventPublisher;
     private final com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService;
     private final TaskSubtaskRepository taskSubtaskRepository;
+    private final ProjectPhaseRepository projectPhaseRepository;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -60,7 +64,7 @@ public class TaskService {
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null, null);
     }
 
     public TaskService(
@@ -71,7 +75,19 @@ public class TaskService {
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null, null);
+    }
+
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
+            @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository
+    ) {
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, null);
     }
 
     @Autowired
@@ -82,7 +98,8 @@ public class TaskService {
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
-            @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository
+            @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository,
+            @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository
     ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -91,6 +108,7 @@ public class TaskService {
         this.eventPublisher = eventPublisher;
         this.taskDependencyService = taskDependencyService;
         this.taskSubtaskRepository = taskSubtaskRepository;
+        this.projectPhaseRepository = projectPhaseRepository;
     }
 
 
@@ -160,6 +178,20 @@ public class TaskService {
         GetUserResponse createdByResponse = toUserResponse(task.getCreatedBy());
         List<GetUserResponse> assignees = buildAssigneesResponse(task);
 
+        UUID phaseId = null;
+        String phaseName = null;
+        String phaseColor = null;
+        try {
+            ProjectPhase phase = task.getPhase();
+            if (phase != null) {
+                phaseId = phase.getId();
+                phaseName = phase.getName();
+                phaseColor = phase.getColor();
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if lazy phase proxy cannot be initialized
+        }
+
         return new GetTaskResponse(
                 task.getId(),
                 task.getTitle(),
@@ -174,7 +206,12 @@ public class TaskService {
                 task.getUpdatedAt(),
                 assignees,
                 subtaskCount,
-                completedSubtaskCount
+                completedSubtaskCount,
+                task.getStartDate(),
+                task.isMilestone(),
+                phaseId,
+                phaseName,
+                phaseColor
         );
     }
 
@@ -298,6 +335,35 @@ public class TaskService {
         }
     }
 
+    private void validateTaskScheduleDates(Project project, Instant startDate, Instant dueDate) {
+        validateTaskDueDate(project, dueDate);
+        if (startDate != null) {
+            if (project.getStartDate() != null && startDate.isBefore(project.getStartDate())) {
+                throw new IllegalArgumentException(
+                        "Task start date cannot be before project start date (" + project.getStartDate() + ")"
+                );
+            }
+            if (project.getDueDate() != null && startDate.isAfter(project.getDueDate())) {
+                throw new IllegalArgumentException(
+                        "Task start date cannot be after project due date (" + project.getDueDate() + ")"
+                );
+            }
+            if (dueDate != null && startDate.isAfter(dueDate)) {
+                throw new IllegalArgumentException("Task start date cannot be after task due date");
+            }
+        }
+    }
+
+    private ProjectPhase resolvePhaseForProject(Project project, UUID phaseId) {
+        if (phaseId == null || projectPhaseRepository == null) {
+            return null;
+        }
+        return projectPhaseRepository.findByIdAndProjectId(phaseId, project.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Phase of id : " + phaseId + " not found in project " + project.getId()
+                ));
+    }
+
     /**
      * Creates a new task.
      *
@@ -344,9 +410,10 @@ public class TaskService {
                 .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
 
         validateTaskAssignee(project, assignedTo);
-        validateTaskDueDate(project, createTaskRequest.getDueDate());
+        validateTaskScheduleDates(project, createTaskRequest.getStartDate(), createTaskRequest.getDueDate());
 
         Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, createTaskRequest.getAssigneeIds());
+        ProjectPhase phase = resolvePhaseForProject(project, createTaskRequest.getPhaseId());
 
         Task task = new Task();
 
@@ -354,7 +421,10 @@ public class TaskService {
         task.setDescription(createTaskRequest.getDescription());
         task.setTaskStatus(createTaskRequest.getTaskStatus());
         task.setTaskPriority(createTaskRequest.getTaskPriority());
+        task.setStartDate(createTaskRequest.getStartDate());
         task.setDueDate(createTaskRequest.getDueDate());
+        task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
+        task.setPhase(phase);
         task.setProject(project);
         task.setAssignedTo(assignedTo);
         task.setAssignees(resolvedAssignees);
@@ -425,16 +495,20 @@ public class TaskService {
         User createdBy = project.getOwner();
 
         validateTaskAssignee(project, assignedTo);
-        validateTaskDueDate(project, createTaskRequest.getDueDate());
+        validateTaskScheduleDates(project, createTaskRequest.getStartDate(), createTaskRequest.getDueDate());
 
         Set<User> resolvedAssignees = resolveTaskAssignees(project, assignedTo, createTaskRequest.getAssigneeIds());
+        ProjectPhase phase = resolvePhaseForProject(project, createTaskRequest.getPhaseId());
 
         Task task = new Task();
         task.setTitle(createTaskRequest.getTitle());
         task.setDescription(createTaskRequest.getDescription());
         task.setTaskStatus(createTaskRequest.getTaskStatus());
         task.setTaskPriority(createTaskRequest.getTaskPriority());
+        task.setStartDate(createTaskRequest.getStartDate());
         task.setDueDate(createTaskRequest.getDueDate());
+        task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
+        task.setPhase(phase);
         task.setProject(project);
         task.setAssignedTo(assignedTo);
         task.setAssignees(resolvedAssignees);
@@ -784,7 +858,28 @@ public class TaskService {
                 );
 
         validateTaskAssignee(project, assignedTo);
-        validateTaskDueDate(project, updateTaskDetailsRequest.getDueDate());
+
+        Instant effectiveStartDate = Boolean.TRUE.equals(updateTaskDetailsRequest.getClearStartDate())
+                ? null
+                : (updateTaskDetailsRequest.getStartDate() != null
+                        ? updateTaskDetailsRequest.getStartDate()
+                        : task.getStartDate());
+        boolean effectiveMilestone = updateTaskDetailsRequest.getMilestone() != null
+                ? Boolean.TRUE.equals(updateTaskDetailsRequest.getMilestone())
+                : task.isMilestone();
+
+        ProjectPhase effectivePhase = null;
+        if (!Boolean.TRUE.equals(updateTaskDetailsRequest.getClearPhase())) {
+            if (updateTaskDetailsRequest.getPhaseId() != null) {
+                effectivePhase = resolvePhaseForProject(project, updateTaskDetailsRequest.getPhaseId());
+            } else if (task.getPhase() != null
+                    && task.getProject() != null
+                    && task.getProject().getId().equals(project.getId())) {
+                effectivePhase = task.getPhase();
+            }
+        }
+
+        validateTaskScheduleDates(project, effectiveStartDate, updateTaskDetailsRequest.getDueDate());
 
         Set<UUID> previousAssigneeIds = new HashSet<>();
         if (task.getAssignedTo() != null) {
@@ -811,7 +906,10 @@ public class TaskService {
         task.setDescription(updateTaskDetailsRequest.getDescription());
         task.setTaskStatus(updateTaskDetailsRequest.getTaskStatus());
         task.setTaskPriority(updateTaskDetailsRequest.getTaskPriority());
+        task.setStartDate(effectiveStartDate);
         task.setDueDate(updateTaskDetailsRequest.getDueDate());
+        task.setMilestone(effectiveMilestone);
+        task.setPhase(effectivePhase);
         task.setProject(project);
         task.setAssignedTo(assignedTo);
         task.setAssignees(resolvedAssignees);
@@ -852,6 +950,78 @@ public class TaskService {
         }
 
         return returnGetTaskResponse(task);
+    }
+
+    /**
+     * Updates schedule fields (start date, due date, milestone flag, phase) on a task
+     * from Gantt / timeline interactions.
+     */
+    @PreAuthorize("""
+    hasRole('ADMIN')
+    or @taskAuthorization.canManageTask(#taskId, authentication)
+    or @taskAuthorization.canUpdateStatus(#taskId, authentication)
+    """)
+    @Transactional
+    public GetTaskResponse updateTaskSchedule(
+            @P("taskId") UUID taskId,
+            UpdateTaskScheduleRequest request
+    ) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new TaskNotFoundException("Task of id : " + taskId + " not found"));
+
+        Project project = task.getProject();
+
+        Instant effectiveStartDate = Boolean.TRUE.equals(request.getClearStartDate())
+                ? null
+                : (request.getStartDate() != null ? request.getStartDate() : task.getStartDate());
+
+        Instant effectiveDueDate = Boolean.TRUE.equals(request.getClearDueDate())
+                ? null
+                : (request.getDueDate() != null ? request.getDueDate() : task.getDueDate());
+
+        boolean effectiveMilestone = request.getMilestone() != null
+                ? Boolean.TRUE.equals(request.getMilestone())
+                : task.isMilestone();
+
+        if (effectiveMilestone && effectiveDueDate != null && effectiveStartDate == null) {
+            effectiveStartDate = effectiveDueDate;
+        }
+
+        ProjectPhase effectivePhase = task.getPhase();
+        if (Boolean.TRUE.equals(request.getClearPhase())) {
+            effectivePhase = null;
+        } else if (request.getPhaseId() != null) {
+            effectivePhase = resolvePhaseForProject(project, request.getPhaseId());
+        }
+
+        validateTaskScheduleDates(project, effectiveStartDate, effectiveDueDate);
+
+        task.setStartDate(effectiveStartDate);
+        task.setDueDate(effectiveDueDate);
+        task.setMilestone(effectiveMilestone);
+        task.setPhase(effectivePhase);
+
+        Task saved = taskRepository.save(task);
+
+        if (eventPublisher != null) {
+            UUID actorId = task.getCreatedBy() != null ? task.getCreatedBy().getId() : null;
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+                actorId = userRepository.findByEmail(auth.getName()).map(User::getId).orElse(actorId);
+            }
+            eventPublisher.publishEvent(TaskUpdatedEvent.of(
+                    saved.getId(),
+                    project != null ? project.getId() : null,
+                    actorId,
+                    saved.getTitle(),
+                    saved.getTaskStatus(),
+                    saved.getTaskPriority(),
+                    saved.getAssignedTo() != null ? saved.getAssignedTo().getId() : null,
+                    saved.getDueDate()
+            ));
+        }
+
+        return returnGetTaskResponse(saved);
     }
 
 

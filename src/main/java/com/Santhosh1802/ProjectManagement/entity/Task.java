@@ -1,5 +1,6 @@
 package com.Santhosh1802.ProjectManagement.entity;
 
+import com.Santhosh1802.ProjectManagement.phase.entity.ProjectPhase;
 import com.Santhosh1802.ProjectManagement.util.TaskPriority;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
 import jakarta.persistence.*;
@@ -35,8 +36,18 @@ public class Task {
     @Column(name = "task_priority", nullable = false)
     private TaskPriority taskPriority;
 
+    @Column(name = "start_date")
+    private Instant startDate;
+
     @Column(name = "due_date")
     private Instant dueDate;
+
+    @Column(name = "is_milestone", nullable = false)
+    private boolean milestone = false;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "phase_id")
+    private ProjectPhase phase;
 
     @ManyToOne
     @JoinColumn(name = "project_id", nullable = false)

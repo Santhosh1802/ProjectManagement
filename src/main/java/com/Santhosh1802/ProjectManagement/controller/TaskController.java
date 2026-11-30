@@ -3,6 +3,7 @@ package com.Santhosh1802.ProjectManagement.controller;
 import com.Santhosh1802.ProjectManagement.dto.request.task.CreateTaskRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.task.GetTaskByIdRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.task.UpdateTaskDetailsRequest;
+import com.Santhosh1802.ProjectManagement.dto.request.task.UpdateTaskScheduleRequest;
 import com.Santhosh1802.ProjectManagement.dto.request.task.UpdateTaskStatusRequest;
 import com.Santhosh1802.ProjectManagement.dto.response.task.GetTaskResponse;
 import com.Santhosh1802.ProjectManagement.service.TaskService;
@@ -274,6 +275,33 @@ public class TaskController {
                 LocalDateTime.now(),
                 HttpStatus.OK.value(),
                 "Task updated successfully",
+                getTaskResponse
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(response);
+    }
+
+
+    /**
+     * Partially updates a task's timeline schedule, milestone status, or phase assignment.
+     *
+     * @param taskId task ID
+     * @param request schedule update fields
+     * @return updated task
+     */
+    @PatchMapping("/{taskId}/schedule")
+    public ResponseEntity<ApiResponse<GetTaskResponse>> updateTaskSchedule(
+            @PathVariable UUID taskId,
+            @Valid @RequestBody UpdateTaskScheduleRequest request
+    ) {
+        GetTaskResponse getTaskResponse = taskService.updateTaskSchedule(taskId, request);
+
+        ApiResponse<GetTaskResponse> response = new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.OK.value(),
+                "Task schedule updated successfully",
                 getTaskResponse
         );
 

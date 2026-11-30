@@ -31,6 +31,11 @@ public class GetTaskResponse {
     private List<GetUserResponse> assignees = new ArrayList<>();
     private long subtaskCount;
     private long completedSubtaskCount;
+    private Instant startDate;
+    private boolean milestone;
+    private UUID phaseId;
+    private String phaseName;
+    private String phaseColor;
 
     public GetTaskResponse(
             UUID id,
@@ -60,6 +65,45 @@ public class GetTaskResponse {
                 assignedTo != null ? List.of(assignedTo) : List.of(),
                 0L,
                 0L
+        );
+    }
+
+    public GetTaskResponse(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            GetProjectResponse project,
+            GetUserResponse assignedTo,
+            GetUserResponse createdBy,
+            Instant createdAt,
+            Instant updatedAt,
+            List<GetUserResponse> assignees,
+            long subtaskCount,
+            long completedSubtaskCount
+    ) {
+        this(
+                id,
+                title,
+                description,
+                taskStatus,
+                taskPriority,
+                dueDate,
+                project,
+                assignedTo,
+                createdBy,
+                createdAt,
+                updatedAt,
+                assignees,
+                subtaskCount,
+                completedSubtaskCount,
+                null,
+                false,
+                null,
+                null,
+                null
         );
     }
 }
