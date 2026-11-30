@@ -1,4 +1,4 @@
-package com.Santhosh1802.ProjectManagement.phase.entity;
+package com.Santhosh1802.ProjectManagement.projects.phase.entity;
 
 public enum PhaseStatus {
     PLANNED,

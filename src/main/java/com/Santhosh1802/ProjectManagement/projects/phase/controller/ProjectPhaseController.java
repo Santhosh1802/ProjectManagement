@@ -1,10 +1,10 @@
-package com.Santhosh1802.ProjectManagement.phase.controller;
+package com.Santhosh1802.ProjectManagement.projects.phase.controller;
 
-import com.Santhosh1802.ProjectManagement.phase.dto.request.CreatePhaseRequest;
-import com.Santhosh1802.ProjectManagement.phase.dto.request.ReorderPhasesRequest;
-import com.Santhosh1802.ProjectManagement.phase.dto.request.UpdatePhaseRequest;
-import com.Santhosh1802.ProjectManagement.phase.dto.response.ProjectPhaseResponse;
-import com.Santhosh1802.ProjectManagement.phase.service.ProjectPhaseService;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.CreatePhaseRequest;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.ReorderPhasesRequest;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.UpdatePhaseRequest;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.response.ProjectPhaseResponse;
+import com.Santhosh1802.ProjectManagement.projects.phase.service.ProjectPhaseService;
 import com.Santhosh1802.ProjectManagement.util.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

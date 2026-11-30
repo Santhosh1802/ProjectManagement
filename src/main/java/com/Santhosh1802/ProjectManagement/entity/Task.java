@@ -1,6 +1,6 @@
 package com.Santhosh1802.ProjectManagement.entity;
 
-import com.Santhosh1802.ProjectManagement.phase.entity.ProjectPhase;
+import com.Santhosh1802.ProjectManagement.projects.phase.entity.ProjectPhase;
 import com.Santhosh1802.ProjectManagement.util.TaskPriority;
 import com.Santhosh1802.ProjectManagement.util.TaskStatus;
 import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;

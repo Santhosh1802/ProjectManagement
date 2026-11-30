@@ -1,4 +1,4 @@
-package com.Santhosh1802.ProjectManagement.phase.dto.request;
+package com.Santhosh1802.ProjectManagement.projects.phase.dto.request;
 
 import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;

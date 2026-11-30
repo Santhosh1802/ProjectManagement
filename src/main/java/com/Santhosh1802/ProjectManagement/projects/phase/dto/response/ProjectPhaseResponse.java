@@ -1,6 +1,6 @@
-package com.Santhosh1802.ProjectManagement.phase.dto.response;
+package com.Santhosh1802.ProjectManagement.projects.phase.dto.response;
 
-import com.Santhosh1802.ProjectManagement.phase.entity.PhaseStatus;
+import com.Santhosh1802.ProjectManagement.projects.phase.entity.PhaseStatus;
 
 import java.time.Instant;
 import java.util.UUID;

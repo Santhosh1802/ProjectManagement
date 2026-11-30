@@ -1,16 +1,16 @@
-package com.Santhosh1802.ProjectManagement.phase.service;
+package com.Santhosh1802.ProjectManagement.projects.phase.service;
 
 import com.Santhosh1802.ProjectManagement.entity.Project;
 import com.Santhosh1802.ProjectManagement.entity.User;
 import com.Santhosh1802.ProjectManagement.exception.project.ProjectNotFoundException;
 import com.Santhosh1802.ProjectManagement.exception.user.UserNotFoundException;
-import com.Santhosh1802.ProjectManagement.phase.dto.request.CreatePhaseRequest;
-import com.Santhosh1802.ProjectManagement.phase.dto.request.ReorderPhasesRequest;
-import com.Santhosh1802.ProjectManagement.phase.dto.request.UpdatePhaseRequest;
-import com.Santhosh1802.ProjectManagement.phase.dto.response.ProjectPhaseResponse;
-import com.Santhosh1802.ProjectManagement.phase.entity.PhaseStatus;
-import com.Santhosh1802.ProjectManagement.phase.entity.ProjectPhase;
-import com.Santhosh1802.ProjectManagement.phase.repository.ProjectPhaseRepository;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.CreatePhaseRequest;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.ReorderPhasesRequest;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.request.UpdatePhaseRequest;
+import com.Santhosh1802.ProjectManagement.projects.phase.dto.response.ProjectPhaseResponse;
+import com.Santhosh1802.ProjectManagement.projects.phase.entity.PhaseStatus;
+import com.Santhosh1802.ProjectManagement.projects.phase.entity.ProjectPhase;
+import com.Santhosh1802.ProjectManagement.projects.phase.repository.ProjectPhaseRepository;
 import com.Santhosh1802.ProjectManagement.repository.ProjectRepository;
 import com.Santhosh1802.ProjectManagement.repository.TaskRepository;
 import com.Santhosh1802.ProjectManagement.repository.UserRepository;

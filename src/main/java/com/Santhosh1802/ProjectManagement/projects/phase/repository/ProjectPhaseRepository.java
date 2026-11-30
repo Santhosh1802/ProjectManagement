@@ -1,6 +1,6 @@
-package com.Santhosh1802.ProjectManagement.phase.repository;
+package com.Santhosh1802.ProjectManagement.projects.phase.repository;
 
-import com.Santhosh1802.ProjectManagement.phase.entity.ProjectPhase;
+import com.Santhosh1802.ProjectManagement.projects.phase.entity.ProjectPhase;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

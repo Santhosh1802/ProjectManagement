@@ -1,7 +1,6 @@
-package com.Santhosh1802.ProjectManagement.phase.dto.request;
+package com.Santhosh1802.ProjectManagement.projects.phase.dto.request;
 
-import com.Santhosh1802.ProjectManagement.phase.entity.PhaseStatus;
-import jakarta.validation.constraints.NotBlank;
+import com.Santhosh1802.ProjectManagement.projects.phase.entity.PhaseStatus;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -12,9 +11,8 @@ import java.time.Instant;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreatePhaseRequest {
+public class UpdatePhaseRequest {
 
-    @NotBlank(message = "Phase name is required")
     @Size(min = 1, max = 120, message = "Phase name must be between 1 and 120 characters")
     private String name;
 
@@ -28,5 +26,11 @@ public class CreatePhaseRequest {
 
     private Instant startDate;
 
+    private Boolean clearStartDate;
+
     private Instant endDate;
+
+    private Boolean clearEndDate;
+
+    private Integer sortOrder;
 }
