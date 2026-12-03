@@ -74,6 +74,7 @@ public class SecurityConfig {
                 })
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
+                        .ignoringRequestMatchers("/api/webhooks/git/**")
                 )
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(
@@ -94,6 +95,7 @@ public class SecurityConfig {
                                 "/api/auth/verify-otp",
                                 "/api/auth/resend-verification",
                                 "/api/public/calendar/**",
+                                "/api/webhooks/git/**",
                                 "/oauth2/**",
                                 "/login/oauth2/**",
                                 "/ws/**"
