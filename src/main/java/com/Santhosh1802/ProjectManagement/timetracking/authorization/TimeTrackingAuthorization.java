@@ -78,7 +78,7 @@ public class TimeTrackingAuthorization {
                 project.getId(),
                 userOpt.get().getId()
         );
-        return memberOpt.isPresent() && memberOpt.get().getProjectRole() != ProjectRole.VIEWER;
+        return memberOpt.isPresent();
     }
 
     /**

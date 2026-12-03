@@ -223,7 +223,7 @@ public class VibeCodingService {
         StringBuilder md = new StringBuilder();
         md.append("# ").append(taskKey).append(": ").append(task.getTitle()).append("\n\n");
         md.append("**Project:** ").append(project.getName()).append("\n");
-        md.append("**Priority:** ").append(task.getPriority()).append(" | **Status:** ").append(task.getStatus()).append("\n\n");
+        md.append("**Priority:** ").append(task.getTaskPriority()).append(" | **Status:** ").append(task.getTaskStatus()).append("\n\n");
 
         if (task.getDescription() != null && !task.getDescription().isBlank()) {
             md.append("## Task Description\n").append(task.getDescription().trim()).append("\n\n");

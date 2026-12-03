@@ -534,7 +534,7 @@ public class MeetingService {
                 user.getId(),
                 formatUserName(user),
                 user.getEmail(),
-                user.getProfileImageUrl(),
+                user.getAvatarUrl(),
                 p.getRole(),
                 p.getStatus(),
                 p.isAudioMuted(),

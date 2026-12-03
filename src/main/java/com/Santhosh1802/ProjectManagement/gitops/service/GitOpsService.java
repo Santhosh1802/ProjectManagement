@@ -180,7 +180,7 @@ public class GitOpsService {
                 ? request.prReviewState().trim().toUpperCase(Locale.ROOT)
                 : null);
         link.setAuthorName(formatUserName(actor));
-        link.setAuthorAvatarUrl(actor.getProfileImageUrl());
+        link.setAuthorAvatarUrl(actor.getAvatarUrl());
 
         return toLinkResponse(linkRepository.save(link));
     }

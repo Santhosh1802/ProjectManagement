@@ -70,7 +70,7 @@ public class MeetingAuthorization {
             return false;
         }
         if (meeting.getProject() != null) {
-            return projectMemberAuthorization.isMemberOfProject(meeting.getProject().getId(), authentication)
+            return projectMemberAuthorization.canViewProject(meeting.getProject().getId(), authentication)
                     || isWorkspaceAdmin(ws, email);
         }
         return true;

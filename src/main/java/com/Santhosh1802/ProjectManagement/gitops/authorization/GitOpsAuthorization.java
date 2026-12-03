@@ -3,7 +3,6 @@ package com.Santhosh1802.ProjectManagement.gitops.authorization;
 import com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil;
 import com.Santhosh1802.ProjectManagement.projects.authorization.ProjectMemberAuthorization;
 import com.Santhosh1802.ProjectManagement.projects.entity.Project;
-import com.Santhosh1802.ProjectManagement.projects.entity.ProjectMember;
 import com.Santhosh1802.ProjectManagement.projects.entity.ProjectRole;
 import com.Santhosh1802.ProjectManagement.projects.repository.ProjectMemberRepository;
 import com.Santhosh1802.ProjectManagement.projects.repository.ProjectRepository;
@@ -42,7 +41,7 @@ public class GitOpsAuthorization {
         if (SecurityUtil.isAdmin(authentication)) {
             return true;
         }
-        return projectMemberAuthorization.isMemberOfProject(projectId, authentication);
+        return projectMemberAuthorization.canViewProject(projectId, authentication);
     }
 
     public boolean canManageProjectGit(UUID projectId, Authentication authentication) {
@@ -58,14 +57,12 @@ public class GitOpsAuthorization {
             return false;
         }
         Project project = projectOpt.get();
-        if (project.getCreatedBy() != null && email.equalsIgnoreCase(project.getCreatedBy().getEmail())) {
+        if (project.getOwner() != null && email.equalsIgnoreCase(project.getOwner().getEmail())) {
             return true;
         }
-        Optional<ProjectMember> memberOpt = projectMemberRepository
-                .findByProjectIdAndUserEmail(projectId, email);
-        return memberOpt.isPresent()
-                && (memberOpt.get().getRole() == ProjectRole.OWNER
-                || memberOpt.get().getRole() == ProjectRole.MANAGER);
+        return projectMemberRepository.existsByProjectIdAndUserEmailAndProjectRole(
+                projectId, email, ProjectRole.MANAGER
+        ) || projectMemberAuthorization.canManageProject(projectId, authentication);
     }
 
     public boolean canAccessTaskGit(UUID taskId, Authentication authentication) {
