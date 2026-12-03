@@ -36,7 +36,7 @@ public class ProjectMember {
     @Enumerated(EnumType.STRING)
     @Column(name = "project_role", nullable = false)
     private ProjectRole projectRole;
-    @Column(name = "weekly_capacity_hours", nullable = false, precision = 5, scale = 2)
+    @Column(name = "weekly_capacity_hours", nullable = false, precision = 5, scale = 2, columnDefinition = "numeric(5,2) default 40.00")
     private BigDecimal weeklyCapacityHours = new BigDecimal("40.00");
     @Column(name = "hourly_rate", precision = 10, scale = 2)
     private BigDecimal hourlyRate;

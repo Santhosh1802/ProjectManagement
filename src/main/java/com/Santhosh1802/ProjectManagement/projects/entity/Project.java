@@ -41,11 +41,11 @@ public class Project {
     private com.Santhosh1802.ProjectManagement.workspace.entity.Workspace workspace;
     @Column(name = "budget_amount", precision = 14, scale = 2)
     private BigDecimal budgetAmount;
-    @Column(name = "budget_currency", nullable = false, length = 8)
+    @Column(name = "budget_currency", nullable = false, length = 8, columnDefinition = "varchar(8) default 'USD'")
     private String budgetCurrency = "USD";
     @Column(name = "default_hourly_rate", precision = 10, scale = 2)
     private BigDecimal defaultHourlyRate;
-    @Column(name = "budget_alert_threshold", nullable = false)
+    @Column(name = "budget_alert_threshold", nullable = false, columnDefinition = "integer default 80")
     private Integer budgetAlertThreshold = 80;
     @CreationTimestamp
     @Column(name = "created_at",nullable = false,updatable = false)

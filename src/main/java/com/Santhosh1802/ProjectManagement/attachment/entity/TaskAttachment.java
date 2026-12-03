@@ -45,11 +45,11 @@ public class TaskAttachment {
     private String storageKey;
 
     @Builder.Default
-    @Column(name = "attachment_type", nullable = false, length = 20)
+    @Column(name = "attachment_type", nullable = false, length = 20, columnDefinition = "varchar(20) default 'FILE'")
     private String attachmentType = "FILE";
 
     @Builder.Default
-    @Column(name = "storage_provider", nullable = false, length = 32)
+    @Column(name = "storage_provider", nullable = false, length = 32, columnDefinition = "varchar(32) default 'LOCAL'")
     private String storageProvider = "LOCAL";
 
     @Column(name = "external_url", length = 1000)

@@ -45,7 +45,7 @@ public class Task {
     @Column(name = "due_date")
     private Instant dueDate;
 
-    @Column(name = "is_milestone", nullable = false)
+    @Column(name = "is_milestone", nullable = false, columnDefinition = "boolean default false")
     private boolean milestone = false;
 
     @Column(name = "estimated_hours", precision = 8, scale = 2)
