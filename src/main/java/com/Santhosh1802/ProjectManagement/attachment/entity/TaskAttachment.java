@@ -44,6 +44,20 @@ public class TaskAttachment {
     @Column(name = "storage_key", nullable = false, unique = true, length = 500)
     private String storageKey;
 
+    @Builder.Default
+    @Column(name = "attachment_type", nullable = false, length = 20)
+    private String attachmentType = "FILE";
+
+    @Builder.Default
+    @Column(name = "storage_provider", nullable = false, length = 32)
+    private String storageProvider = "LOCAL";
+
+    @Column(name = "external_url", length = 1000)
+    private String externalUrl;
+
+    @Column(name = "external_provider", length = 40)
+    private String externalProvider;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

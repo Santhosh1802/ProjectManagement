@@ -1,8 +1,10 @@
 package com.Santhosh1802.ProjectManagement.attachment.controller;
 
+import com.Santhosh1802.ProjectManagement.attachment.dto.CreateExternalLinkAttachmentRequest;
 import com.Santhosh1802.ProjectManagement.attachment.dto.TaskAttachmentResponse;
 import com.Santhosh1802.ProjectManagement.attachment.service.TaskAttachmentService;
 import com.Santhosh1802.ProjectManagement.platform.dto.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -51,6 +53,21 @@ public class TaskAttachmentController {
                 HttpStatus.CREATED.value(),
                 "Attachment uploaded successfully",
                 uploaded
+        ));
+    }
+
+    @PostMapping("/tasks/{taskId}/attachments/link")
+    public ResponseEntity<ApiResponse<TaskAttachmentResponse>> attachExternalLink(
+            @PathVariable UUID taskId,
+            @Valid @RequestBody CreateExternalLinkAttachmentRequest request,
+            Authentication authentication
+    ) {
+        TaskAttachmentResponse created = attachmentService.attachExternalLink(taskId, request, authentication);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(
+                LocalDateTime.now(),
+                HttpStatus.CREATED.value(),
+                "External link attached successfully",
+                created
         ));
     }
 

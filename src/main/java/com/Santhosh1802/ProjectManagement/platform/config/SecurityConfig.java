@@ -93,6 +93,7 @@ public class SecurityConfig {
                                 "/api/auth/verify-email",
                                 "/api/auth/verify-otp",
                                 "/api/auth/resend-verification",
+                                "/api/public/calendar/**",
                                 "/oauth2/**",
                                 "/login/oauth2/**",
                                 "/ws/**"

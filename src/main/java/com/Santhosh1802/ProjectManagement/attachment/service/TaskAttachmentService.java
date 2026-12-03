@@ -1,9 +1,12 @@
 package com.Santhosh1802.ProjectManagement.attachment.service;
 
+import com.Santhosh1802.ProjectManagement.attachment.dto.CreateExternalLinkAttachmentRequest;
 import com.Santhosh1802.ProjectManagement.attachment.dto.TaskAttachmentResponse;
 import com.Santhosh1802.ProjectManagement.attachment.entity.TaskAttachment;
 import com.Santhosh1802.ProjectManagement.attachment.event.TaskAttachmentAddedEvent;
 import com.Santhosh1802.ProjectManagement.attachment.repository.TaskAttachmentRepository;
+import com.Santhosh1802.ProjectManagement.attachment.storage.LocalDiskStorageProvider;
+import com.Santhosh1802.ProjectManagement.attachment.storage.StorageProvider;
 import com.Santhosh1802.ProjectManagement.tasks.entity.Task;
 import com.Santhosh1802.ProjectManagement.users.entity.User;
 import com.Santhosh1802.ProjectManagement.tasks.exception.TaskNotFoundException;
@@ -11,6 +14,7 @@ import com.Santhosh1802.ProjectManagement.users.exception.UserNotFoundException;
 import com.Santhosh1802.ProjectManagement.tasks.repository.TaskRepository;
 import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.platform.security.SecurityUtil;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
@@ -40,7 +44,7 @@ public class TaskAttachmentService {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
-    private final Path uploadRoot;
+    private final StorageProvider storageProvider;
 
     public TaskAttachmentService(
             TaskAttachmentRepository attachmentRepository,
@@ -49,11 +53,22 @@ public class TaskAttachmentService {
             ApplicationEventPublisher eventPublisher,
             @Value("${app.storage.upload-dir:target/uploads}") String uploadDir
     ) {
+        this(attachmentRepository, taskRepository, userRepository, eventPublisher, new LocalDiskStorageProvider(uploadDir));
+    }
+
+    @Autowired
+    public TaskAttachmentService(
+            TaskAttachmentRepository attachmentRepository,
+            TaskRepository taskRepository,
+            UserRepository userRepository,
+            ApplicationEventPublisher eventPublisher,
+            StorageProvider storageProvider
+    ) {
         this.attachmentRepository = attachmentRepository;
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
-        this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        this.storageProvider = storageProvider;
     }
 
     @PreAuthorize("hasRole('ADMIN') or @taskAuthorization.canViewTask(#taskId, authentication)")
@@ -85,20 +100,13 @@ public class TaskAttachmentService {
         String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "attachment";
         String sanitizedFileName = Paths.get(originalName).getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
         String storageKey = taskId + "/" + UUID.randomUUID() + "_" + sanitizedFileName;
-
-        Path targetPath = uploadRoot.resolve(storageKey).normalize();
-        if (!targetPath.startsWith(uploadRoot)) {
-            throw new IllegalArgumentException("Invalid file path");
-        }
+        String contentType = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
 
         try {
-            Files.createDirectories(targetPath.getParent());
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+            storageProvider.store(storageKey, file.getInputStream(), file.getSize(), contentType);
         } catch (IOException e) {
             throw new RuntimeException("Failed to store uploaded file", e);
         }
-
-        String contentType = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
 
         TaskAttachment attachment = TaskAttachment.builder()
                 .task(task)
@@ -107,6 +115,51 @@ public class TaskAttachmentService {
                 .contentType(contentType)
                 .fileSize(file.getSize())
                 .storageKey(storageKey)
+                .attachmentType("FILE")
+                .storageProvider(storageProvider.providerId())
+                .build();
+
+        TaskAttachment saved = attachmentRepository.save(attachment);
+
+        UUID projectId = task.getProject() != null ? task.getProject().getId() : null;
+        eventPublisher.publishEvent(TaskAttachmentAddedEvent.of(
+                saved.getId(),
+                task.getId(),
+                projectId,
+                uploader.getId(),
+                saved.getFileName()
+        ));
+
+        return toResponse(saved);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or @taskAuthorization.canViewTask(#taskId, authentication)")
+    @Transactional
+    public TaskAttachmentResponse attachExternalLink(
+            UUID taskId,
+            CreateExternalLinkAttachmentRequest request,
+            Authentication authentication
+    ) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new TaskNotFoundException("Task not found with id: " + taskId));
+        User uploader = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
+
+        String provider = (request.getExternalProvider() != null && !request.getExternalProvider().isBlank())
+                ? request.getExternalProvider().trim().toUpperCase()
+                : "OTHER";
+
+        TaskAttachment attachment = TaskAttachment.builder()
+                .task(task)
+                .uploadedBy(uploader)
+                .fileName(request.getTitle().trim())
+                .contentType("text/uri-list")
+                .fileSize(0L)
+                .storageKey("ext/" + taskId + "/" + UUID.randomUUID())
+                .attachmentType("EXTERNAL_LINK")
+                .storageProvider("EXTERNAL_LINK")
+                .externalUrl(request.getExternalUrl().trim())
+                .externalProvider(provider)
                 .build();
 
         TaskAttachment saved = attachmentRepository.save(attachment);
@@ -129,15 +182,14 @@ public class TaskAttachmentService {
         TaskAttachment attachment = attachmentRepository.findById(attachmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Attachment not found with id: " + attachmentId));
 
-        Path filePath = uploadRoot.resolve(attachment.getStorageKey()).normalize();
-        if (!filePath.startsWith(uploadRoot) || !Files.exists(filePath)) {
-            throw new IllegalArgumentException("Attachment file not found on storage");
+        if ("EXTERNAL_LINK".equalsIgnoreCase(attachment.getAttachmentType())) {
+            throw new IllegalArgumentException("External link attachments should be opened directly via their URL");
         }
 
         try {
-            Resource resource = new UrlResource(filePath.toUri());
+            Resource resource = storageProvider.load(attachment.getStorageKey());
             return new AttachmentDownload(attachment.getFileName(), attachment.getContentType(), resource);
-        } catch (MalformedURLException e) {
+        } catch (IOException e) {
             throw new RuntimeException("Failed to read attachment resource", e);
         }
     }
@@ -159,12 +211,11 @@ public class TaskAttachmentService {
             throw new AccessDeniedException("You are not authorized to delete this attachment");
         }
 
-        Path filePath = uploadRoot.resolve(attachment.getStorageKey()).normalize();
-        try {
-            if (filePath.startsWith(uploadRoot)) {
-                Files.deleteIfExists(filePath);
+        if (!"EXTERNAL_LINK".equalsIgnoreCase(attachment.getAttachmentType())) {
+            try {
+                storageProvider.delete(attachment.getStorageKey());
+            } catch (IOException ignored) {
             }
-        } catch (IOException ignored) {
         }
 
         attachmentRepository.delete(attachment);
@@ -190,7 +241,11 @@ public class TaskAttachmentService {
                 a.getFileName(),
                 a.getContentType(),
                 a.getFileSize(),
-                a.getCreatedAt()
+                a.getCreatedAt(),
+                a.getAttachmentType() != null ? a.getAttachmentType() : "FILE",
+                a.getStorageProvider() != null ? a.getStorageProvider() : "LOCAL",
+                a.getExternalUrl(),
+                a.getExternalProvider()
         );
     }
 

@@ -12,6 +12,37 @@ public record TaskAttachmentResponse(
         String fileName,
         String contentType,
         long fileSize,
-        Instant createdAt
+        Instant createdAt,
+        String attachmentType,
+        String storageProvider,
+        String externalUrl,
+        String externalProvider
 ) {
+    public TaskAttachmentResponse(
+            UUID id,
+            UUID taskId,
+            UUID uploadedById,
+            String uploadedByName,
+            String uploadedByEmail,
+            String fileName,
+            String contentType,
+            long fileSize,
+            Instant createdAt
+    ) {
+        this(
+                id,
+                taskId,
+                uploadedById,
+                uploadedByName,
+                uploadedByEmail,
+                fileName,
+                contentType,
+                fileSize,
+                createdAt,
+                "FILE",
+                "LOCAL",
+                null,
+                null
+        );
+    }
 }
