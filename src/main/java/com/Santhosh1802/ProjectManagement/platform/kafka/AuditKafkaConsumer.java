@@ -12,6 +12,9 @@ import com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyRemovedEvent
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskSubtaskToggledEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectBudgetUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectExpenseLoggedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.TimeLoggedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -50,6 +53,9 @@ public class AuditKafkaConsumer {
                 case TaskDependencyRemovedEvent e -> activityLogService.onTaskDependencyRemoved(e);
                 case TaskSubtaskToggledEvent e -> activityLogService.onTaskSubtaskToggled(e);
                 case TaskCoAssigneesAddedEvent e -> activityLogService.onTaskCoAssigneesAdded(e);
+                case TimeLoggedEvent e -> activityLogService.onTimeLogged(e);
+                case ProjectExpenseLoggedEvent e -> activityLogService.onProjectExpenseLogged(e);
+                case ProjectBudgetUpdatedEvent e -> activityLogService.onProjectBudgetUpdated(e);
                 case null, default -> {
                 }
             }

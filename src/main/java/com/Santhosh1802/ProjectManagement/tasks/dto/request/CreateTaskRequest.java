@@ -4,12 +4,15 @@ import com.Santhosh1802.ProjectManagement.tasks.entity.TaskPriority;
 import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +43,10 @@ public class CreateTaskRequest {
     private Instant dueDate;
 
     private Boolean milestone;
+
+    @DecimalMin(value = "0.00", message = "estimatedHours cannot be negative")
+    @DecimalMax(value = "10000.00", message = "estimatedHours cannot exceed 10000 hours")
+    private BigDecimal estimatedHours;
 
     private UUID phaseId;
 

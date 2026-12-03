@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,60 @@ public class GetTaskResponse {
     private UUID workflowColumnId;
     private String workflowColumnName;
     private String workflowColumnColor;
+    private BigDecimal estimatedHours;
+    private long loggedMinutes;
+
+    public GetTaskResponse(
+            UUID id,
+            String title,
+            String description,
+            TaskStatus taskStatus,
+            TaskPriority taskPriority,
+            Instant dueDate,
+            GetProjectResponse project,
+            GetUserResponse assignedTo,
+            GetUserResponse createdBy,
+            Instant createdAt,
+            Instant updatedAt,
+            List<GetUserResponse> assignees,
+            long subtaskCount,
+            long completedSubtaskCount,
+            Instant startDate,
+            boolean milestone,
+            UUID phaseId,
+            String phaseName,
+            String phaseColor,
+            UUID workflowColumnId,
+            String workflowColumnName,
+            String workflowColumnColor
+    ) {
+        this(
+                id,
+                title,
+                description,
+                taskStatus,
+                taskPriority,
+                dueDate,
+                project,
+                assignedTo,
+                createdBy,
+                createdAt,
+                updatedAt,
+                assignees,
+                subtaskCount,
+                completedSubtaskCount,
+                startDate,
+                milestone,
+                phaseId,
+                phaseName,
+                phaseColor,
+                workflowColumnId,
+                workflowColumnName,
+                workflowColumnColor,
+                null,
+                0L
+        );
+    }
 
     public GetTaskResponse(
             UUID id,

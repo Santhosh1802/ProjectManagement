@@ -11,6 +11,9 @@ import com.Santhosh1802.ProjectManagement.users.repository.UserRepository;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectBudgetUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectExpenseLoggedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.TimeLoggedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -274,6 +277,75 @@ public class ActivityLogService {
                 .actorName(actorName)
                 .actorEmail(actorEmail)
                 .actionType("TASK_ASSIGNEES_UPDATED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onTimeLogged(TimeLoggedEvent event) {
+        log.debug("Recording activity for TimeLoggedEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "User";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        String details = "Logged " + event.durationMinutes() + " min (" + (event.billable() ? "billable" : "non-billable") + ") on '" + event.taskTitle() + "'";
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(event.taskId())
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("TIME_LOGGED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onProjectExpenseLogged(ProjectExpenseLoggedEvent event) {
+        log.debug("Recording activity for ProjectExpenseLoggedEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "User";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        String details = "Added project expense '" + event.title() + "' (" + event.category() + "): " + event.currency() + " " + event.amount();
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(null)
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("PROJECT_EXPENSE_LOGGED")
+                .details(details)
+                .build();
+
+        activityLogRepository.save(logEntry);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onProjectBudgetUpdated(ProjectBudgetUpdatedEvent event) {
+        log.debug("Recording activity for ProjectBudgetUpdatedEvent: {}", event.eventId());
+        User actor = resolveActor(event.actorId());
+        String actorName = actor != null ? actor.getFirstName() + (actor.getLastName() != null ? " " + actor.getLastName() : "") : "Owner";
+        String actorEmail = actor != null ? actor.getEmail() : null;
+
+        String budgetLabel = event.budgetAmount() != null
+                ? event.budgetCurrency() + " " + event.budgetAmount()
+                : "unconfigured";
+        String details = "Updated project budget to " + budgetLabel + " (alert threshold " + event.alertThreshold() + "%)";
+
+        ActivityLog logEntry = ActivityLog.builder()
+                .taskId(null)
+                .projectId(event.projectId())
+                .actorId(event.actorId())
+                .actorName(actorName)
+                .actorEmail(actorEmail)
+                .actionType("PROJECT_BUDGET_UPDATED")
                 .details(details)
                 .build();
 

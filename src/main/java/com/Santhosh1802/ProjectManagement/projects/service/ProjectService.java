@@ -125,7 +125,11 @@ public class ProjectService {
                 project.getCreatedAt(),
                 project.getUpdatedAt(),
                 wsId,
-                wsName
+                wsName,
+                project.getBudgetAmount(),
+                project.getBudgetCurrency() != null ? project.getBudgetCurrency() : "USD",
+                project.getDefaultHourlyRate(),
+                project.getBudgetAlertThreshold() != null ? project.getBudgetAlertThreshold() : 80
         );
     }
 

@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -35,7 +36,21 @@ public class ProjectMember {
     @Enumerated(EnumType.STRING)
     @Column(name = "project_role", nullable = false)
     private ProjectRole projectRole;
+    @Column(name = "weekly_capacity_hours", nullable = false, precision = 5, scale = 2)
+    private BigDecimal weeklyCapacityHours = new BigDecimal("40.00");
+    @Column(name = "hourly_rate", precision = 10, scale = 2)
+    private BigDecimal hourlyRate;
     @CreationTimestamp
     @Column(name = "joined_at", nullable = false, updatable = false)
     private Instant joinedAt;
+
+    public ProjectMember(
+            UUID id,
+            User user,
+            Project project,
+            ProjectRole projectRole,
+            Instant joinedAt
+    ) {
+        this(id, user, project, projectRole, new BigDecimal("40.00"), null, joinedAt);
+    }
 }

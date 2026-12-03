@@ -13,6 +13,9 @@ import com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyRemovedEvent
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskSubtaskToggledEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectBudgetUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectExpenseLoggedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.TimeLoggedEvent;
 import com.Santhosh1802.ProjectManagement.workflow.service.WorkflowEventListener;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -79,6 +82,9 @@ public class InProcessDomainEventBridge {
                 activityLogService.onTaskCoAssigneesAdded(e);
                 notificationService.onTaskCoAssigneesAdded(e);
             }
+            case TimeLoggedEvent e -> activityLogService.onTimeLogged(e);
+            case ProjectExpenseLoggedEvent e -> activityLogService.onProjectExpenseLogged(e);
+            case ProjectBudgetUpdatedEvent e -> activityLogService.onProjectBudgetUpdated(e);
             default -> {
             }
         }

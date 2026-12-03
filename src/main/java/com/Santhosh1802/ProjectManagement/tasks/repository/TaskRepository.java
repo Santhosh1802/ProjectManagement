@@ -130,4 +130,19 @@ public interface TaskRepository extends JpaRepository<Task, UUID>,
                         @org.springframework.data.repository.query.Param("projectIds") java.util.Collection<UUID> projectIds,
                         @org.springframework.data.repository.query.Param("keyword") String keyword,
                         Pageable pageable);
+        @org.springframework.data.jpa.repository.Query("""
+                        SELECT t.assignedTo.id,
+                               COUNT(t),
+                               COALESCE(SUM(t.estimatedHours), 0)
+                        FROM Task t
+                        WHERE t.project.id = :projectId
+                          AND t.assignedTo IS NOT NULL
+                          AND t.taskStatus NOT IN (
+                              com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus.DONE,
+                              com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus.CANCELLED
+                          )
+                        GROUP BY t.assignedTo.id
+                        """)
+        List<Object[]> summarizeOpenTaskWorkloadByProject(
+                        @org.springframework.data.repository.query.Param("projectId") UUID projectId);
 }

@@ -24,6 +24,7 @@ import com.Santhosh1802.ProjectManagement.projects.entity.ProjectMember;
 import com.Santhosh1802.ProjectManagement.platform.dto.PageResponse;
 import com.Santhosh1802.ProjectManagement.projects.entity.ProjectRole;
 import com.Santhosh1802.ProjectManagement.tasks.entity.TaskStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,7 @@ import com.Santhosh1802.ProjectManagement.tasks.event.TaskCreatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.repository.TaskSubtaskRepository;
+import com.Santhosh1802.ProjectManagement.timetracking.repository.TimeEntryRepository;
 import com.Santhosh1802.ProjectManagement.workflow.column.entity.ProjectWorkflowColumn;
 import com.Santhosh1802.ProjectManagement.workflow.column.repository.ProjectWorkflowColumnRepository;
 
@@ -59,6 +61,7 @@ public class TaskService {
     private final TaskSubtaskRepository taskSubtaskRepository;
     private final ProjectPhaseRepository projectPhaseRepository;
     private final ProjectWorkflowColumnRepository workflowColumnRepository;
+    private final TimeEntryRepository timeEntryRepository;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -67,7 +70,7 @@ public class TaskService {
             UserRepository userRepository,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null, null, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, null, null, null, null, null);
     }
 
     public TaskService(
@@ -78,7 +81,7 @@ public class TaskService {
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null, null, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, null, null, null, null);
     }
 
     public TaskService(
@@ -90,7 +93,7 @@ public class TaskService {
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
             @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, null, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, null, null, null);
     }
 
     public TaskService(
@@ -103,7 +106,21 @@ public class TaskService {
             @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository,
             @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository
     ) {
-        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, projectPhaseRepository, null);
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, projectPhaseRepository, null, null);
+    }
+
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
+            UserRepository userRepository,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
+            @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository,
+            @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository,
+            @Autowired(required = false) ProjectWorkflowColumnRepository workflowColumnRepository
+    ) {
+        this(taskRepository, projectRepository, projectMemberRepository, userRepository, eventPublisher, taskDependencyService, taskSubtaskRepository, projectPhaseRepository, workflowColumnRepository, null);
     }
 
     @Autowired
@@ -116,7 +133,8 @@ public class TaskService {
             @Autowired(required = false) com.Santhosh1802.ProjectManagement.tasks.service.TaskDependencyService taskDependencyService,
             @Autowired(required = false) TaskSubtaskRepository taskSubtaskRepository,
             @Autowired(required = false) ProjectPhaseRepository projectPhaseRepository,
-            @Autowired(required = false) ProjectWorkflowColumnRepository workflowColumnRepository
+            @Autowired(required = false) ProjectWorkflowColumnRepository workflowColumnRepository,
+            @Autowired(required = false) TimeEntryRepository timeEntryRepository
     ) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -127,6 +145,7 @@ public class TaskService {
         this.taskSubtaskRepository = taskSubtaskRepository;
         this.projectPhaseRepository = projectPhaseRepository;
         this.workflowColumnRepository = workflowColumnRepository;
+        this.timeEntryRepository = timeEntryRepository;
     }
 
 
@@ -169,6 +188,54 @@ public class TaskService {
     }
 
     /**
+     * Converts a Task entity's project into a GetProjectResponse.
+     *
+     * @param task task containing the project
+     * @return project information
+     */
+    private GetProjectResponse getProjectResponse(Task task) {
+        if (task == null || task.getProject() == null) {
+            return null;
+        }
+        Project project = task.getProject();
+        ProjectOwnerResponse ownerResponse = project.getOwner() != null
+                ? new ProjectOwnerResponse(
+                        project.getOwner().getId(),
+                        project.getOwner().getFirstName(),
+                        project.getOwner().getLastName(),
+                        project.getOwner().getEmail()
+                )
+                : null;
+        UUID wsId = null;
+        String wsName = null;
+        try {
+            if (project.getWorkspace() != null) {
+                wsId = project.getWorkspace().getId();
+                wsName = project.getWorkspace().getName();
+            }
+        } catch (Exception ignored) {
+            // Safe fallback if lazy workspace proxy cannot be initialized
+        }
+        return new GetProjectResponse(
+                project.getId(),
+                project.getName(),
+                project.getDescription(),
+                project.getProjectStatus(),
+                project.getStartDate(),
+                project.getDueDate(),
+                ownerResponse,
+                project.getCreatedAt(),
+                project.getUpdatedAt(),
+                wsId,
+                wsName,
+                project.getBudgetAmount(),
+                project.getBudgetCurrency() != null ? project.getBudgetCurrency() : "USD",
+                project.getDefaultHourlyRate(),
+                project.getBudgetAlertThreshold() != null ? project.getBudgetAlertThreshold() : 80
+        );
+    }
+
+    /**
      * Converts a Task entity into a GetTaskResponse.
      *
      * @param task task entity
@@ -183,13 +250,17 @@ public class TaskService {
                 completedSubtaskCount = taskSubtaskRepository.countByTaskIdAndCompletedTrue(task.getId());
             }
         }
-        return returnGetTaskResponse(task, subtaskCount, completedSubtaskCount);
+        long loggedMinutes = (timeEntryRepository != null && task.getId() != null)
+                ? timeEntryRepository.sumLoggedMinutesByTaskId(task.getId())
+                : 0L;
+        return returnGetTaskResponse(task, subtaskCount, completedSubtaskCount, loggedMinutes);
     }
 
     private GetTaskResponse returnGetTaskResponse(
             Task task,
             long subtaskCount,
-            long completedSubtaskCount
+            long completedSubtaskCount,
+            long loggedMinutes
     ) {
         GetProjectResponse projectResponse = getProjectResponse(task);
         GetUserResponse assignedToResponse = toUserResponse(task.getAssignedTo());
@@ -246,7 +317,9 @@ public class TaskService {
                 phaseColor,
                 workflowColumnId,
                 workflowColumnName,
-                workflowColumnColor
+                workflowColumnColor,
+                task.getEstimatedHours(),
+                loggedMinutes
         );
     }
 
@@ -262,17 +335,30 @@ public class TaskService {
     ) {
         List<Task> content = taskPage.getContent();
         Map<UUID, long[]> subtaskSummaryMap = new HashMap<>();
+        Map<UUID, Long> loggedMinutesMap = new HashMap<>();
 
-        if (taskSubtaskRepository != null && !content.isEmpty()) {
+        if (!content.isEmpty()) {
             List<UUID> taskIds = content.stream().map(Task::getId).filter(Objects::nonNull).toList();
             if (!taskIds.isEmpty()) {
-                List<Object[]> rows = taskSubtaskRepository.summarizeByTaskIds(taskIds);
-                if (rows != null) {
-                    for (Object[] row : rows) {
-                        UUID tid = (UUID) row[0];
-                        long total = row[1] != null ? ((Number) row[1]).longValue() : 0L;
-                        long completed = row[2] != null ? ((Number) row[2]).longValue() : 0L;
-                        subtaskSummaryMap.put(tid, new long[]{total, completed});
+                if (taskSubtaskRepository != null) {
+                    List<Object[]> rows = taskSubtaskRepository.summarizeByTaskIds(taskIds);
+                    if (rows != null) {
+                        for (Object[] row : rows) {
+                            UUID tid = (UUID) row[0];
+                            long total = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+                            long completed = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+                            subtaskSummaryMap.put(tid, new long[]{total, completed});
+                        }
+                    }
+                }
+                if (timeEntryRepository != null) {
+                    List<Object[]> timeRows = timeEntryRepository.summarizeByTaskIds(taskIds);
+                    if (timeRows != null) {
+                        for (Object[] row : timeRows) {
+                            UUID tid = (UUID) row[0];
+                            long logged = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+                            loggedMinutesMap.put(tid, logged);
+                        }
                     }
                 }
             }
@@ -282,7 +368,8 @@ public class TaskService {
                 content.stream()
                         .map(task -> {
                             long[] counts = subtaskSummaryMap.getOrDefault(task.getId(), new long[]{0L, 0L});
-                            return returnGetTaskResponse(task, counts[0], counts[1]);
+                            long loggedMinutes = loggedMinutesMap.getOrDefault(task.getId(), 0L);
+                            return returnGetTaskResponse(task, counts[0], counts[1], loggedMinutes);
                         })
                         .toList(),
                 taskPage.getNumber(),
@@ -540,6 +627,7 @@ public class TaskService {
         task.setStartDate(createTaskRequest.getStartDate());
         task.setDueDate(createTaskRequest.getDueDate());
         task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
+        task.setEstimatedHours(createTaskRequest.getEstimatedHours());
         task.setPhase(phase);
         task.setWorkflowColumn(workflowColumn);
         task.setProject(project);
@@ -634,6 +722,7 @@ public class TaskService {
         task.setStartDate(createTaskRequest.getStartDate());
         task.setDueDate(createTaskRequest.getDueDate());
         task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
+        task.setEstimatedHours(createTaskRequest.getEstimatedHours());
         task.setPhase(phase);
         task.setWorkflowColumn(workflowColumn);
         task.setProject(project);
@@ -1044,6 +1133,12 @@ public class TaskService {
             taskDependencyService.validateTaskStatusTransition(task.getId(), effectiveStatus);
         }
 
+        BigDecimal effectiveEstimatedHours = Boolean.TRUE.equals(updateTaskDetailsRequest.getClearEstimatedHours())
+                ? null
+                : (updateTaskDetailsRequest.getEstimatedHours() != null
+                        ? updateTaskDetailsRequest.getEstimatedHours()
+                        : task.getEstimatedHours());
+
         task.setTitle(updateTaskDetailsRequest.getTitle());
         task.setDescription(updateTaskDetailsRequest.getDescription());
         task.setTaskStatus(effectiveStatus);
@@ -1051,6 +1146,7 @@ public class TaskService {
         task.setStartDate(effectiveStartDate);
         task.setDueDate(updateTaskDetailsRequest.getDueDate());
         task.setMilestone(effectiveMilestone);
+        task.setEstimatedHours(effectiveEstimatedHours);
         task.setPhase(effectivePhase);
         task.setWorkflowColumn(effectiveColumn);
         task.setProject(project);

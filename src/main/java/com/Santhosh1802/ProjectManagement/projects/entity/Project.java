@@ -8,6 +8,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +39,14 @@ public class Project {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id")
     private com.Santhosh1802.ProjectManagement.workspace.entity.Workspace workspace;
+    @Column(name = "budget_amount", precision = 14, scale = 2)
+    private BigDecimal budgetAmount;
+    @Column(name = "budget_currency", nullable = false, length = 8)
+    private String budgetCurrency = "USD";
+    @Column(name = "default_hourly_rate", precision = 10, scale = 2)
+    private BigDecimal defaultHourlyRate;
+    @Column(name = "budget_alert_threshold", nullable = false)
+    private Integer budgetAlertThreshold = 80;
     @CreationTimestamp
     @Column(name = "created_at",nullable = false,updatable = false)
     private Instant createdAt;
@@ -51,5 +60,21 @@ public class Project {
     @OneToMany(mappedBy = "project",cascade = CascadeType.ALL,orphanRemoval = true)
     private List<ProjectMember> members;
 
-
+    public Project(
+            UUID id,
+            String name,
+            String description,
+            ProjectStatus projectStatus,
+            Instant startDate,
+            Instant dueDate,
+            User owner,
+            com.Santhosh1802.ProjectManagement.workspace.entity.Workspace workspace,
+            Instant createdAt,
+            Instant updatedAt,
+            List<Task> tasks,
+            List<ProjectMember> members
+    ) {
+        this(id, name, description, projectStatus, startDate, dueDate, owner, workspace,
+                null, "USD", null, 80, createdAt, updatedAt, tasks, members);
+    }
 }

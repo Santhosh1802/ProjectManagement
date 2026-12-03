@@ -10,6 +10,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -46,6 +47,9 @@ public class Task {
 
     @Column(name = "is_milestone", nullable = false)
     private boolean milestone = false;
+
+    @Column(name = "estimated_hours", precision = 8, scale = 2)
+    private BigDecimal estimatedHours;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "phase_id")

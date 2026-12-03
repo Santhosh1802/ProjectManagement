@@ -157,7 +157,9 @@ public class ProjectMemberService {
                         projectMember.getProject().getUpdatedAt()
                 ),
                 projectMember.getProjectRole(),
-                projectMember.getJoinedAt()
+                projectMember.getJoinedAt(),
+                projectMember.getWeeklyCapacityHours() != null ? projectMember.getWeeklyCapacityHours() : new java.math.BigDecimal("40.00"),
+                projectMember.getHourlyRate()
         );
     }
 

@@ -13,6 +13,9 @@ import com.Santhosh1802.ProjectManagement.tasks.event.TaskDependencyRemovedEvent
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskStatusChangedEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskSubtaskToggledEvent;
 import com.Santhosh1802.ProjectManagement.tasks.event.TaskUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectBudgetUpdatedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.ProjectExpenseLoggedEvent;
+import com.Santhosh1802.ProjectManagement.timetracking.event.TimeLoggedEvent;
 import com.Santhosh1802.ProjectManagement.whiteboard.event.WhiteboardUpdatedEvent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -37,7 +40,10 @@ public class DomainEventDeserializer {
             Map.entry("TASK_ATTACHMENT_ADDED", TaskAttachmentAddedEvent.class),
             Map.entry("WHITEBOARD_UPDATED", WhiteboardUpdatedEvent.class),
             Map.entry("TASK_SUBTASK_TOGGLED", TaskSubtaskToggledEvent.class),
-            Map.entry("TASK_CO_ASSIGNEES_ADDED", TaskCoAssigneesAddedEvent.class)
+            Map.entry("TASK_CO_ASSIGNEES_ADDED", TaskCoAssigneesAddedEvent.class),
+            Map.entry("TIME_LOGGED", TimeLoggedEvent.class),
+            Map.entry("PROJECT_EXPENSE_LOGGED", ProjectExpenseLoggedEvent.class),
+            Map.entry("PROJECT_BUDGET_UPDATED", ProjectBudgetUpdatedEvent.class)
     );
 
     private final ObjectMapper objectMapper;
