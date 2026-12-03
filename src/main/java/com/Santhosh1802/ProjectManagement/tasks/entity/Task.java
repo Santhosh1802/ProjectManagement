@@ -51,6 +51,12 @@ public class Task {
     @Column(name = "estimated_hours", precision = 8, scale = 2)
     private BigDecimal estimatedHours;
 
+    @Column(name = "started_at")
+    private Instant startedAt;
+
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "phase_id")
     private ProjectPhase phase;

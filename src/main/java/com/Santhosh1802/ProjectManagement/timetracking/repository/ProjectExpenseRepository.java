@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,4 +38,12 @@ public interface ProjectExpenseRepository extends JpaRepository<ProjectExpense, 
             WHERE pe.project.id = :projectId AND pe.billable = true
             """)
     BigDecimal sumBillableAmountByProjectId(@Param("projectId") UUID projectId);
+
+    @Query("""
+            SELECT pe.project.id, COALESCE(SUM(pe.amount), 0)
+            FROM ProjectExpense pe
+            WHERE pe.project.id IN :projectIds
+            GROUP BY pe.project.id
+            """)
+    List<Object[]> sumTotalAmountByProjectIds(@Param("projectIds") Collection<UUID> projectIds);
 }

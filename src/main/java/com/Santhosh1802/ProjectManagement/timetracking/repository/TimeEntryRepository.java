@@ -120,4 +120,32 @@ public interface TimeEntryRepository extends JpaRepository<TimeEntry, UUID> {
             @Param("rangeStart") Instant rangeStart,
             @Param("rangeEnd") Instant rangeEnd
     );
+
+    @Query("""
+            SELECT te.project.id,
+                   te.billable,
+                   te.hourlyRateSnapshot,
+                   COALESCE(SUM(te.durationMinutes), 0)
+            FROM TimeEntry te
+            WHERE te.project.id IN :projectIds
+              AND te.running = false
+              AND te.durationMinutes IS NOT NULL
+            GROUP BY te.project.id, te.billable, te.hourlyRateSnapshot
+            """)
+    List<Object[]> summarizeByProjectIds(@Param("projectIds") Collection<UUID> projectIds);
+
+    @Query("""
+            SELECT te.startedAt, te.durationMinutes
+            FROM TimeEntry te
+            WHERE te.project.id IN :projectIds
+              AND te.running = false
+              AND te.durationMinutes IS NOT NULL
+              AND te.startedAt >= :rangeStart
+              AND te.startedAt < :rangeEnd
+            """)
+    List<Object[]> findCompletedStartAndMinutesByProjectIdsInRange(
+            @Param("projectIds") Collection<UUID> projectIds,
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd
+    );
 }

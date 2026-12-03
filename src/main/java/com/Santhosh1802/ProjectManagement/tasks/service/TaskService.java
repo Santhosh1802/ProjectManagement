@@ -502,6 +502,28 @@ public class TaskService {
         return null;
     }
 
+    private void applyLifecycleTimestamps(Task task, TaskStatus targetStatus, Instant now) {
+        if (task == null || targetStatus == null) {
+            return;
+        }
+        Instant ts = now != null ? now : Instant.now();
+        if (targetStatus == TaskStatus.IN_PROGRESS) {
+            if (task.getStartedAt() == null) {
+                task.setStartedAt(ts);
+            }
+            task.setCompletedAt(null);
+        } else if (targetStatus == TaskStatus.DONE) {
+            if (task.getStartedAt() == null) {
+                task.setStartedAt(task.getCreatedAt() != null ? task.getCreatedAt() : ts);
+            }
+            if (task.getCompletedAt() == null) {
+                task.setCompletedAt(ts);
+            }
+        } else {
+            task.setCompletedAt(null);
+        }
+    }
+
     private ProjectWorkflowColumn resolveWorkflowColumnAndValidateWip(
             Project project,
             UUID requestedColumnId,
@@ -628,6 +650,7 @@ public class TaskService {
         task.setDueDate(createTaskRequest.getDueDate());
         task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
         task.setEstimatedHours(createTaskRequest.getEstimatedHours());
+        applyLifecycleTimestamps(task, effectiveStatus, Instant.now());
         task.setPhase(phase);
         task.setWorkflowColumn(workflowColumn);
         task.setProject(project);
@@ -723,6 +746,7 @@ public class TaskService {
         task.setDueDate(createTaskRequest.getDueDate());
         task.setMilestone(Boolean.TRUE.equals(createTaskRequest.getMilestone()));
         task.setEstimatedHours(createTaskRequest.getEstimatedHours());
+        applyLifecycleTimestamps(task, effectiveStatus, Instant.now());
         task.setPhase(phase);
         task.setWorkflowColumn(workflowColumn);
         task.setProject(project);
@@ -1147,6 +1171,7 @@ public class TaskService {
         task.setDueDate(updateTaskDetailsRequest.getDueDate());
         task.setMilestone(effectiveMilestone);
         task.setEstimatedHours(effectiveEstimatedHours);
+        applyLifecycleTimestamps(task, effectiveStatus, Instant.now());
         task.setPhase(effectivePhase);
         task.setWorkflowColumn(effectiveColumn);
         task.setProject(project);
@@ -1315,6 +1340,7 @@ public class TaskService {
         TaskStatus previousStatus = task.getTaskStatus();
         task.setTaskStatus(effectiveStatus);
         task.setWorkflowColumn(targetCol);
+        applyLifecycleTimestamps(task, effectiveStatus, Instant.now());
 
         taskRepository.save(task);
 
