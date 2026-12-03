@@ -78,4 +78,15 @@ public class RealtimePushService {
             log.error("Failed to broadcast chat message {}: {}", channelId, e.getMessage());
         }
     }
+
+    public void broadcastMeetingEvent(java.util.UUID meetingId, Object payload) {
+        if (meetingId == null || payload == null) {
+            return;
+        }
+        try {
+            messagingTemplate.convertAndSend("/topic/meetings/" + meetingId, payload);
+        } catch (Exception e) {
+            log.error("Failed to broadcast meeting event {}: {}", meetingId, e.getMessage());
+        }
+    }
 }
